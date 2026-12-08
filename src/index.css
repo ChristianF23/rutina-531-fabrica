@@ -1,19 +1,31 @@
-:root {
-  --bg: #0b1020;
-  --panel: #131c33;
-  --surface: #1a2644;
-  --surface-hover: #223157;
-  --border: #2a3a63;
-  --text: #edf2fb;
-  --muted: #9eb0d3;
-  --accent: #38bdf8;
-  --accent-strong: #0284c7;
-  --success: #22c55e;
-  --success-bg: rgba(34, 197, 94, 0.16);
-  --warning: #f59e0b;
+:root,
+:root[data-theme='vader'] {
+  --bg: #08090c;
+  --bg-glow: #2a0a0e;
+  --panel: #12141a;
+  --surface: #1a1d26;
+  --surface-hover: #242834;
+  --border: #2e3342;
+  --text: #f3f4f6;
+  --muted: #a1a8b8;
+  --accent: #f87171;
+  --accent-strong: #dc2626;
+  --btn-accent-start: #dc2626;
+  --btn-accent-end: #991b1b;
+  --accent-bg: rgba(239, 68, 68, 0.2);
+  --accent-border: rgba(248, 113, 113, 0.5);
+  --accent-shadow: rgba(220, 38, 38, 0.35);
+  --on-accent: #ffffff;
+  --scrim-strong: rgba(8, 9, 12, 0.72);
+  --scrim-soft: rgba(8, 9, 12, 0.52);
+  --bg-transparent: rgba(8, 9, 12, 0);
+  --tag-bw: #cbd5e1;
+  --success: #34d399;
+  --success-bg: rgba(16, 185, 129, 0.16);
+  --warning: #fbbf24;
   --warning-bg: rgba(245, 158, 11, 0.16);
-  --danger: #f87171;
-  --danger-bg: rgba(248, 113, 113, 0.16);
+  --danger: #fda4af;
+  --danger-bg: rgba(244, 63, 94, 0.18);
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.4;
@@ -23,6 +35,35 @@
   -webkit-font-smoothing: antialiased;
 }
 
+:root[data-theme='classic'] {
+  --bg: #0b1020;
+  --bg-glow: #172549;
+  --panel: #131c33;
+  --surface: #1a2644;
+  --surface-hover: #223157;
+  --border: #2a3a63;
+  --text: #edf2fb;
+  --muted: #9eb0d3;
+  --accent: #38bdf8;
+  --accent-strong: #0284c7;
+  --btn-accent-start: #38bdf8;
+  --btn-accent-end: #0284c7;
+  --accent-bg: rgba(56, 189, 248, 0.2);
+  --accent-border: rgba(56, 189, 248, 0.5);
+  --accent-shadow: rgba(2, 132, 199, 0.35);
+  --on-accent: #031525;
+  --scrim-strong: rgba(11, 16, 32, 0.65);
+  --scrim-soft: rgba(11, 16, 32, 0.48);
+  --bg-transparent: rgba(11, 16, 32, 0);
+  --tag-bw: #7dd3fc;
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.16);
+  --warning: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.16);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -30,7 +71,7 @@
 body {
   margin: 0;
   min-height: 100svh;
-  background: radial-gradient(circle at top, #172549 0%, var(--bg) 55%);
+  background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 55%);
 }
 
 #root {

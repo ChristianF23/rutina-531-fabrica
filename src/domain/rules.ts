@@ -2,7 +2,11 @@ import type {
   AssistanceExerciseLog,
   Badge,
   BadgeId,
+  EquipmentInventory,
+  PlateLoadoutResult,
+  PlatePair,
   PrescribedSet,
+  RecalibrationResult,
   WeekNumber,
   WorkoutSession,
 } from './types'
@@ -314,6 +318,224 @@ function hasCompletedFullCycle(sessions: WorkoutSession[]): boolean {
   }
 
   return false
+}
+
+export interface RecalibrationOptions {
+  tmRatio?: number
+  incrementKg?: number
+}
+
+export const DEFAULT_TM_RATIO = 0.9
+
+function normalizeKg(value: number): number {
+  const normalized = Number(value.toFixed(4))
+  return Object.is(normalized, -0) ? 0 : normalized
+}
+
+export function recalibrateProfileFromCycle(
+  weightKg: number,
+  reps: number,
+  options: RecalibrationOptions = {},
+): RecalibrationResult {
+  const tmRatio =
+    options.tmRatio !== undefined &&
+    Number.isFinite(options.tmRatio) &&
+    options.tmRatio > 0 &&
+    options.tmRatio <= 1
+      ? options.tmRatio
+      : DEFAULT_TM_RATIO
+  const incrementKg = options.incrementKg ?? 2.5
+
+  const estimated1RmKg = estimateEpley1Rm(weightKg, reps)
+  const suggestedTmKg =
+    estimated1RmKg > 0
+      ? roundToIncrement(estimated1RmKg * tmRatio, incrementKg)
+      : 0
+
+  return {
+    estimated1RmKg,
+    suggestedTmKg,
+    tmRatio,
+  }
+}
+
+export function calculatePlateLoadout(
+  targetWeightKg: number,
+  inventory: Pick<EquipmentInventory, 'barWeightKg' | 'platePairs'>,
+): PlateLoadoutResult {
+  const safeTarget =
+    Number.isFinite(targetWeightKg) && targetWeightKg > 0
+      ? normalizeKg(targetWeightKg)
+      : 0
+  const safeBar =
+    Number.isFinite(inventory.barWeightKg) && inventory.barWeightKg >= 0
+      ? normalizeKg(inventory.barWeightKg)
+      : 0
+
+  if (safeTarget <= safeBar) {
+    const deltaKg = normalizeKg(safeBar - safeTarget)
+    return {
+      targetWeightKg: safeTarget,
+      achievedWeightKg: safeBar,
+      barWeightKg: safeBar,
+      perSidePlates: [],
+      deltaKg,
+      isExact: Math.abs(deltaKg) < 1e-4,
+      belowBarWeight: safeTarget < safeBar,
+    }
+  }
+
+  // Normalize, merge duplicate plate weights and sort descending
+  const merged = new Map<number, number>()
+  for (const item of inventory.platePairs) {
+    if (
+      !Number.isFinite(item.weightKg) ||
+      item.weightKg <= 0 ||
+      !Number.isFinite(item.pairs)
+    ) {
+      continue
+    }
+    const wholePairs = Math.floor(item.pairs)
+    if (wholePairs <= 0) {
+      continue
+    }
+    const key = normalizeKg(item.weightKg)
+    merged.set(key, (merged.get(key) ?? 0) + wholePairs)
+  }
+
+  const plates: PlatePair[] = Array.from(merged.entries())
+    .map(([weightKg, pairs]) => ({ weightKg, pairs }))
+    .sort((a, b) => b.weightKg - a.weightKg)
+
+  const targetPerSide = (safeTarget - safeBar) / 2
+
+  if (plates.length === 0) {
+    const deltaKg = normalizeKg(safeBar - safeTarget)
+    return {
+      targetWeightKg: safeTarget,
+      achievedWeightKg: safeBar,
+      barWeightKg: safeBar,
+      perSidePlates: [],
+      deltaKg,
+      isExact: false,
+      belowBarWeight: false,
+    }
+  }
+
+  // Precompute max usable pairs per plate type and suffix max weight for pruning
+  const maxUsablePairs = plates.map((plate) =>
+    Math.min(plate.pairs, Math.ceil(targetPerSide / plate.weightKg) + 1),
+  )
+  const suffixMaxWeight = new Array<number>(plates.length + 1).fill(0)
+  for (let i = plates.length - 1; i >= 0; i -= 1) {
+    suffixMaxWeight[i] =
+      suffixMaxWeight[i + 1] + plates[i].weightKg * maxUsablePairs[i]
+  }
+
+  let bestDiff = targetPerSide
+  let bestWeightPerSide = 0
+  let bestTotalPlates = 0
+  let bestCounts = new Array<number>(plates.length).fill(0)
+
+  const currentCounts = new Array<number>(plates.length).fill(0)
+  let visitedNodes = 0
+  const MAX_SEARCH_NODES = 10_000
+  const EPS = 1e-6
+
+  function considerCandidate(weightPerSide: number, totalPlates: number): void {
+    const diff = Math.abs(weightPerSide - targetPerSide)
+    if (diff < bestDiff - EPS) {
+      bestDiff = diff
+      bestWeightPerSide = weightPerSide
+      bestTotalPlates = totalPlates
+      bestCounts = [...currentCounts]
+      return
+    }
+    if (Math.abs(diff - bestDiff) <= EPS) {
+      const candidateUnder = weightPerSide <= targetPerSide + EPS
+      const bestUnder = bestWeightPerSide <= targetPerSide + EPS
+      if (candidateUnder !== bestUnder) {
+        if (candidateUnder) {
+          bestWeightPerSide = weightPerSide
+          bestTotalPlates = totalPlates
+          bestCounts = [...currentCounts]
+        }
+        return
+      }
+      if (totalPlates < bestTotalPlates) {
+        bestWeightPerSide = weightPerSide
+        bestTotalPlates = totalPlates
+        bestCounts = [...currentCounts]
+      }
+    }
+  }
+
+  function search(
+    index: number,
+    accumulatedWeight: number,
+    totalPlates: number,
+  ): void {
+    if (visitedNodes >= MAX_SEARCH_NODES) {
+      return
+    }
+    visitedNodes += 1
+
+    if (index === plates.length) {
+      considerCandidate(accumulatedWeight, totalPlates)
+      return
+    }
+
+    // Prune if even adding all remaining plates cannot beat bestDiff
+    if (accumulatedWeight + suffixMaxWeight[index] < targetPerSide - bestDiff - EPS) {
+      return
+    }
+    // Prune if already too far above target
+    if (accumulatedWeight - targetPerSide > bestDiff + EPS) {
+      return
+    }
+
+    const plate = plates[index]
+    const maxCount = maxUsablePairs[index]
+
+    // Try heavier plate counts first so exact solutions with fewer plates are found immediately
+    for (let count = maxCount; count >= 0; count -= 1) {
+      const nextWeight = accumulatedWeight + count * plate.weightKg
+      if (nextWeight - targetPerSide > bestDiff + EPS && count > 0) {
+        continue
+      }
+      currentCounts[index] = count
+      search(index + 1, nextWeight, totalPlates + count)
+      if (bestDiff <= EPS && bestTotalPlates <= 1) {
+        break
+      }
+    }
+    currentCounts[index] = 0
+  }
+
+  search(0, 0, 0)
+
+  const perSidePlates: PlatePair[] = []
+  for (let i = 0; i < plates.length; i += 1) {
+    if (bestCounts[i] > 0) {
+      perSidePlates.push({
+        weightKg: plates[i].weightKg,
+        pairs: bestCounts[i],
+      })
+    }
+  }
+
+  const achievedWeightKg = normalizeKg(safeBar + bestWeightPerSide * 2)
+  const deltaKg = normalizeKg(achievedWeightKg - safeTarget)
+
+  return {
+    targetWeightKg: safeTarget,
+    achievedWeightKg,
+    barWeightKg: safeBar,
+    perSidePlates,
+    deltaKg,
+    isExact: Math.abs(deltaKg) < 1e-4,
+    belowBarWeight: false,
+  }
 }
 
 export function evaluateBadges(input: EvaluateBadgesInput): Badge[] {

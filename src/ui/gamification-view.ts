@@ -16,6 +16,7 @@ import type { SessionDraft } from './session-draft'
 
 export interface XpLevelProgress {
   level: number
+  rankTitle: string
   totalXp: number
   xpIntoLevel: number
   xpPerLevel: number
@@ -53,6 +54,15 @@ const BADGE_IDS: readonly BadgeId[] = [
   'cycle_complete',
 ]
 
+export function getForceRankTitle(level: number): string {
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1
+  if (safeLevel >= 11) return 'Señor Oscuro'
+  if (safeLevel >= 8) return 'Maestro'
+  if (safeLevel >= 5) return 'Caballero'
+  if (safeLevel >= 3) return 'Aprendiz'
+  return 'Iniciado'
+}
+
 export function buildXpLevelProgress(totalXp: number): XpLevelProgress {
   const safeXp = Number.isFinite(totalXp) && totalXp > 0 ? Math.floor(totalXp) : 0
   const level = calculateLevelFromXp(safeXp)
@@ -62,6 +72,7 @@ export function buildXpLevelProgress(totalXp: number): XpLevelProgress {
 
   return {
     level,
+    rankTitle: getForceRankTitle(level),
     totalXp: safeXp,
     xpIntoLevel,
     xpPerLevel: XP_PER_LEVEL,

@@ -5,6 +5,7 @@ import {
   buildBadgeGallery,
   buildLiftOneRmSummaries,
   buildXpLevelProgress,
+  getForceRankTitle,
   getTmRecalibrationAlert,
 } from './gamification-view'
 import {
@@ -27,6 +28,7 @@ describe('gamification-view helpers', () => {
   it('computes XP level progress cleanly across boundaries and invalid inputs', () => {
     expect(buildXpLevelProgress(-10)).toEqual({
       level: 1,
+      rankTitle: 'Iniciado',
       totalXp: 0,
       xpIntoLevel: 0,
       xpPerLevel: XP_PER_LEVEL,
@@ -37,6 +39,7 @@ describe('gamification-view helpers', () => {
     expect(buildXpLevelProgress(XP_PER_LEVEL - 1).progressPercent).toBe(99)
     expect(buildXpLevelProgress(XP_PER_LEVEL)).toEqual({
       level: 2,
+      rankTitle: 'Iniciado',
       totalXp: XP_PER_LEVEL,
       xpIntoLevel: 0,
       xpPerLevel: XP_PER_LEVEL,
@@ -46,12 +49,27 @@ describe('gamification-view helpers', () => {
 
     expect(buildXpLevelProgress(XP_PER_LEVEL + 125)).toEqual({
       level: 2,
+      rankTitle: 'Iniciado',
       totalXp: XP_PER_LEVEL + 125,
       xpIntoLevel: 125,
       xpPerLevel: XP_PER_LEVEL,
       xpToNextLevel: XP_PER_LEVEL - 125,
       progressPercent: 50,
     })
+  })
+
+  it('maps levels to Force-inspired rank titles deterministically', () => {
+    expect(getForceRankTitle(0)).toBe('Iniciado')
+    expect(getForceRankTitle(1)).toBe('Iniciado')
+    expect(getForceRankTitle(2)).toBe('Iniciado')
+    expect(getForceRankTitle(3)).toBe('Aprendiz')
+    expect(getForceRankTitle(4)).toBe('Aprendiz')
+    expect(getForceRankTitle(5)).toBe('Caballero')
+    expect(getForceRankTitle(7)).toBe('Caballero')
+    expect(getForceRankTitle(8)).toBe('Maestro')
+    expect(getForceRankTitle(10)).toBe('Maestro')
+    expect(getForceRankTitle(11)).toBe('Señor Oscuro')
+    expect(getForceRankTitle(25)).toBe('Señor Oscuro')
   })
 
   it('builds the complete 8-badge gallery preserving unlocked timestamps', () => {

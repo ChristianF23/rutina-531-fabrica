@@ -56,6 +56,56 @@
       font-size: 0.85rem;
     }
 
+    .refresh-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .refresh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--text);
+    }
+
+    .refresh-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    .refresh-dot.paused {
+      background: var(--muted);
+    }
+
+    .refresh-btn,
+    .refresh-select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover,
+    .refresh-select:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
     .kpi-grid {
       display: flex;
       flex-wrap: wrap;
@@ -296,6 +346,20 @@
     <div class="title-group">
       <h1 id="project-title">Factory Control Board</h1>
       <p id="updated-at">Actualizado: —</p>
+      <div class="refresh-controls">
+        <span class="refresh-pill">
+          <span class="refresh-dot" id="refresh-dot"></span>
+          <span id="refresh-status">Auto: 10s</span>
+        </span>
+        <select class="refresh-select" id="refresh-interval" aria-label="Intervalo de actualización automática">
+          <option value="5">Cada 5s</option>
+          <option value="10" selected>Cada 10s</option>
+          <option value="30">Cada 30s</option>
+          <option value="60">Cada 60s</option>
+        </select>
+        <button type="button" class="refresh-btn" id="refresh-toggle">Pausar</button>
+        <button type="button" class="refresh-btn" id="refresh-now">Actualizar ahora</button>
+      </div>
     </div>
     <div class="kpi-grid">
       <div class="kpi">
@@ -493,6 +557,112 @@
     }
 
     render();
+
+    (function setupAutoRefresh() {
+      const STORAGE_KEY = "factory-board-autorefresh-v1";
+      const VALID_INTERVALS = [5, 10, 30, 60];
+
+      function readSettings() {
+        const hashMatch = /auto=(off|\d+)/i.exec(window.location.hash || "");
+        if (hashMatch) {
+          if (hashMatch[1].toLowerCase() === "off") {
+            return { enabled: false, intervalSec: 10 };
+          }
+          const parsed = Number(hashMatch[1]);
+          if (VALID_INTERVALS.includes(parsed)) {
+            return { enabled: true, intervalSec: parsed };
+          }
+        }
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const intervalSec = VALID_INTERVALS.includes(Number(parsed.intervalSec))
+              ? Number(parsed.intervalSec)
+              : 10;
+            return {
+              enabled: parsed.enabled !== false,
+              intervalSec
+            };
+          }
+        } catch {
+          // Ignore storage restrictions on file:// origins
+        }
+        return { enabled: true, intervalSec: 10 };
+      }
+
+      function saveSettings(settings) {
+        const nextHash = settings.enabled
+          ? `#auto=${settings.intervalSec}`
+          : "#auto=off";
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, "", nextHash);
+        }
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch {
+          // Ignore storage restrictions on file:// origins
+        }
+      }
+
+      const state = readSettings();
+      let remainingSec = state.intervalSec;
+
+      const dotEl = document.getElementById("refresh-dot");
+      const statusEl = document.getElementById("refresh-status");
+      const selectEl = document.getElementById("refresh-interval");
+      const toggleEl = document.getElementById("refresh-toggle");
+      const nowEl = document.getElementById("refresh-now");
+
+      selectEl.value = String(state.intervalSec);
+
+      function updateUi() {
+        if (state.enabled) {
+          dotEl.classList.remove("paused");
+          statusEl.textContent = `Auto: ${remainingSec}s`;
+          toggleEl.textContent = "Pausar";
+        } else {
+          dotEl.classList.add("paused");
+          statusEl.textContent = "Auto: pausado";
+          toggleEl.textContent = "Reanudar";
+        }
+      }
+
+      selectEl.addEventListener("change", () => {
+        const nextInterval = Number(selectEl.value);
+        if (VALID_INTERVALS.includes(nextInterval)) {
+          state.intervalSec = nextInterval;
+          remainingSec = nextInterval;
+          saveSettings(state);
+          updateUi();
+        }
+      });
+
+      toggleEl.addEventListener("click", () => {
+        state.enabled = !state.enabled;
+        remainingSec = state.intervalSec;
+        saveSettings(state);
+        updateUi();
+      });
+
+      nowEl.addEventListener("click", () => {
+        saveSettings(state);
+        window.location.reload();
+      });
+
+      updateUi();
+
+      window.setInterval(() => {
+        if (!state.enabled) return;
+        remainingSec -= 1;
+        if (remainingSec <= 0) {
+          saveSettings(state);
+          window.location.reload();
+          return;
+        }
+        updateUi();
+      }, 1000);
+    })();
   </script>
 </body>
 </html>

@@ -1,0 +1,7 @@
+- temporizador para saber cuanto toma cada sesion, bloque de ejercicio, descanso
+- Guardar historial de sesiones, graficos que muestren el avance
+- Calculadora de discos, y que considere los discos a los que tengo acceso
+- coach, que conozca la metodologia 5/3/1, me recomiende ejercicios que puedo hacer segun mi equipo, si puedo cambiar mas el peso o menos
+- soy fan de star wars, me gustan los colores de darth vader, experimentar con un ui inspirado en estos colores
+- metas para la gamificacion, que este primer ciclo valga para algo
+- Tengo  guardado un primer ciclo que me parecio muy facil en base a eso quiero calcular el peso para el primer ciclo usando esta app

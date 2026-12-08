@@ -56,6 +56,56 @@
       font-size: 0.85rem;
     }
 
+    .refresh-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .refresh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--text);
+    }
+
+    .refresh-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    .refresh-dot.paused {
+      background: var(--muted);
+    }
+
+    .refresh-btn,
+    .refresh-select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover,
+    .refresh-select:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
     .kpi-grid {
       display: flex;
       flex-wrap: wrap;
@@ -296,6 +346,20 @@
     <div class="title-group">
       <h1 id="project-title">Factory Control Board</h1>
       <p id="updated-at">Actualizado: —</p>
+      <div class="refresh-controls">
+        <span class="refresh-pill">
+          <span class="refresh-dot" id="refresh-dot"></span>
+          <span id="refresh-status">Auto: 10s</span>
+        </span>
+        <select class="refresh-select" id="refresh-interval" aria-label="Intervalo de actualización automática">
+          <option value="5">Cada 5s</option>
+          <option value="10" selected>Cada 10s</option>
+          <option value="30">Cada 30s</option>
+          <option value="60">Cada 60s</option>
+        </select>
+        <button type="button" class="refresh-btn" id="refresh-toggle">Pausar</button>
+        <button type="button" class="refresh-btn" id="refresh-now">Actualizar ahora</button>
+      </div>
     </div>
     <div class="kpi-grid">
       <div class="kpi">
@@ -331,7 +395,7 @@
   <script>
     const FACTORY_STATE = {
     "project":  "rutina-531-fabrica",
-    "updatedAt":  "2026-12-08T19:01:49.967Z",
+    "updatedAt":  "2026-12-08T20:31:34.122Z",
     "pricing":  {
                     "default":  {
                                     "inputPer1M":  1.25,
@@ -575,6 +639,266 @@
                                           "note":  "Review aprobado por ambos revisores, Gate completo + PWA offline en verde y T4 marcada [x]."
                                       }
                                   ]
+                  },
+                  {
+                      "id":  "T5",
+                      "title":  "Modelo de Datos V2: Equipo, Discos, Tiempos y Metas (src/domain + src/storage)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T19:56:25.841Z",
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  82902,
+                                    "outputTokens":  27634,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.38,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T19:52:48.334Z",
+                                          "note":  "Spec de modelo de datos V2 definida"
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T19:53:06.744Z",
+                                          "note":  "Implementando dominio y storage V2"
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T19:56:01.563Z",
+                                          "note":  "Gate determinista: failed."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T19:56:25.841Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T19:56:40.940Z",
+                                          "note":  "Gate completo en verde (46/46); en revisión de arquitectura"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T19:58:01.836Z",
+                                          "note":  "Completada y aprobada (46/46 tests, Dexie/Backup v2 retrocompatible)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T6",
+                      "title":  "Mi Equipo, Calculadora de Discos y Recalibracion Inicial (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:00:40.784Z",
+                                          "note":  "Construyendo en paralelo con T8"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:05:12.339Z",
+                                          "note":  "Gate completo en verde (69/69); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:07:33.729Z",
+                                          "note":  "Completada y aprobada (69/69 tests, ajustes UX móvil aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T7",
+                      "title":  "Temporizador de Sesion, Bloques y Descanso (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:18:45.275Z",
+                                          "note":  "Construyendo en paralelo con T9"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:24:04.104Z",
+                                          "note":  "Gate completo en verde (90/90); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:26:39.674Z",
+                                          "note":  "Completada y aprobada (90/90 tests, ajustes UX/batería aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T8",
+                      "title":  "Historial de Sesiones y Graficos SVG de Avance (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:00:41.944Z",
+                                          "note":  "Construyendo en paralelo con T6"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:05:13.578Z",
+                                          "note":  "Gate completo en verde (69/69); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:07:35.022Z",
+                                          "note":  "Completada y aprobada (69/69 tests, ajustes UX móvil aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T9",
+                      "title":  "Coach 5/3/1 Local-First y Metas de Ciclo (src/domain + src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:18:46.462Z",
+                                          "note":  "Construyendo en paralelo con T7"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:24:05.246Z",
+                                          "note":  "Gate completo en verde (90/90); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:26:40.976Z",
+                                          "note":  "Completada y aprobada (90/90 tests, ajustes UX móvil aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T10",
+                      "title":  "Tema Darth Vader / Clasico Azul y Rangos de la Fuerza (src/ui + CSS)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T20:29:17.720Z",
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  80064,
+                                    "outputTokens":  26688,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.367,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:27:38.176Z",
+                                          "note":  "Implementando tema Darth Vader / Clásico Azul y Rangos de la Fuerza"
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T20:29:17.720Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:29:55.493Z",
+                                          "note":  "Gate completo en verde (91/91); en revisión de contraste y UX"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:31:34.094Z",
+                                          "note":  "V2 completada (91/91 tests, WCAG AA Vader/Clásico + Rangos de la Fuerza)"
+                                      }
+                                  ]
                   }
               ]
 };
@@ -741,6 +1065,112 @@
     }
 
     render();
+
+    (function setupAutoRefresh() {
+      const STORAGE_KEY = "factory-board-autorefresh-v1";
+      const VALID_INTERVALS = [5, 10, 30, 60];
+
+      function readSettings() {
+        const hashMatch = /auto=(off|\d+)/i.exec(window.location.hash || "");
+        if (hashMatch) {
+          if (hashMatch[1].toLowerCase() === "off") {
+            return { enabled: false, intervalSec: 10 };
+          }
+          const parsed = Number(hashMatch[1]);
+          if (VALID_INTERVALS.includes(parsed)) {
+            return { enabled: true, intervalSec: parsed };
+          }
+        }
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const intervalSec = VALID_INTERVALS.includes(Number(parsed.intervalSec))
+              ? Number(parsed.intervalSec)
+              : 10;
+            return {
+              enabled: parsed.enabled !== false,
+              intervalSec
+            };
+          }
+        } catch {
+          // Ignore storage restrictions on file:// origins
+        }
+        return { enabled: true, intervalSec: 10 };
+      }
+
+      function saveSettings(settings) {
+        const nextHash = settings.enabled
+          ? `#auto=${settings.intervalSec}`
+          : "#auto=off";
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, "", nextHash);
+        }
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch {
+          // Ignore storage restrictions on file:// origins
+        }
+      }
+
+      const state = readSettings();
+      let remainingSec = state.intervalSec;
+
+      const dotEl = document.getElementById("refresh-dot");
+      const statusEl = document.getElementById("refresh-status");
+      const selectEl = document.getElementById("refresh-interval");
+      const toggleEl = document.getElementById("refresh-toggle");
+      const nowEl = document.getElementById("refresh-now");
+
+      selectEl.value = String(state.intervalSec);
+
+      function updateUi() {
+        if (state.enabled) {
+          dotEl.classList.remove("paused");
+          statusEl.textContent = `Auto: ${remainingSec}s`;
+          toggleEl.textContent = "Pausar";
+        } else {
+          dotEl.classList.add("paused");
+          statusEl.textContent = "Auto: pausado";
+          toggleEl.textContent = "Reanudar";
+        }
+      }
+
+      selectEl.addEventListener("change", () => {
+        const nextInterval = Number(selectEl.value);
+        if (VALID_INTERVALS.includes(nextInterval)) {
+          state.intervalSec = nextInterval;
+          remainingSec = nextInterval;
+          saveSettings(state);
+          updateUi();
+        }
+      });
+
+      toggleEl.addEventListener("click", () => {
+        state.enabled = !state.enabled;
+        remainingSec = state.intervalSec;
+        saveSettings(state);
+        updateUi();
+      });
+
+      nowEl.addEventListener("click", () => {
+        saveSettings(state);
+        window.location.reload();
+      });
+
+      updateUi();
+
+      window.setInterval(() => {
+        if (!state.enabled) return;
+        remainingSec -= 1;
+        if (remainingSec <= 0) {
+          saveSettings(state);
+          window.location.reload();
+          return;
+        }
+        updateUi();
+      }, 1000);
+    })();
   </script>
 </body>
 </html>

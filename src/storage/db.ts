@@ -6,8 +6,14 @@ import {
   evaluateBadges,
 } from '../domain/rules'
 import {
+  APP_THEMES,
   LIFT_NAMES,
+  SESSION_BLOCK_KEYS,
+  type AppPreferences,
+  type AppTheme,
   type BackupSnapshot,
+  type CycleGoal,
+  type EquipmentInventory,
   type GamificationProfile,
   type LiftName,
   type LiftProfile,
@@ -15,14 +21,19 @@ import {
   type WorkoutSession,
 } from '../domain/types'
 import {
+  createDefaultCycleGoal,
+  createDefaultEquipmentInventory,
+  createDefaultPreferences,
   createInitialGamificationProfile,
   createSampleSessions,
   createSeedProfiles,
+  DEFAULT_EQUIPMENT_ID,
   DEFAULT_GAMIFICATION_ID,
+  DEFAULT_PREFERENCES_ID,
 } from './seed-routine'
 
 export const DATABASE_NAME = 'rutina-531-db'
-export const BACKUP_SCHEMA_VERSION = 1
+export const BACKUP_SCHEMA_VERSION = 2
 export const MAX_STREAK_GAP_DAYS = 3
 
 export class BackupValidationError extends Error {
@@ -36,6 +47,9 @@ export class Rutina531Database extends Dexie {
   profiles!: EntityTable<LiftProfile, 'lift'>
   sessions!: EntityTable<WorkoutSession, 'id'>
   gamification!: EntityTable<GamificationProfile, 'id'>
+  equipment!: EntityTable<EquipmentInventory, 'id'>
+  cycleGoals!: EntityTable<CycleGoal, 'id'>
+  preferences!: EntityTable<AppPreferences, 'id'>
 
   constructor(name: string = DATABASE_NAME) {
     super(name)
@@ -43,6 +57,14 @@ export class Rutina531Database extends Dexie {
       profiles: 'lift, updatedAt',
       sessions: 'id, date, lift, cycle, week, createdAt',
       gamification: 'id, updatedAt',
+    })
+    this.version(2).stores({
+      profiles: 'lift, updatedAt',
+      sessions: 'id, date, lift, cycle, week, createdAt',
+      gamification: 'id, updatedAt',
+      equipment: 'id, updatedAt',
+      cycleGoals: 'id, cycle, updatedAt',
+      preferences: 'id, updatedAt',
     })
   }
 }
@@ -64,6 +86,19 @@ export interface StorageBackend {
   putGamification(profile: GamificationProfile): Promise<void>
   clearGamification(): Promise<void>
 
+  getEquipment(id: string): Promise<EquipmentInventory | undefined>
+  putEquipment(inventory: EquipmentInventory): Promise<void>
+  clearEquipment(): Promise<void>
+
+  getAllCycleGoals(): Promise<CycleGoal[]>
+  putCycleGoal(goal: CycleGoal): Promise<void>
+  bulkPutCycleGoals(goals: CycleGoal[]): Promise<void>
+  clearCycleGoals(): Promise<void>
+
+  getPreferences(id: string): Promise<AppPreferences | undefined>
+  putPreferences(preferences: AppPreferences): Promise<void>
+  clearPreferences(): Promise<void>
+
   runInTransaction<T>(fn: () => Promise<T>): Promise<T>
 }
 
@@ -75,9 +110,15 @@ export interface EnsureSeedDataOptions {
 export interface EnsureSeedDataResult {
   profiles: LiftProfile[]
   gamification: GamificationProfile
+  equipment: EquipmentInventory
+  cycleGoals: CycleGoal[]
+  preferences: AppPreferences
   seededProfilesCount: number
   seededSessionsCount: number
   seededGamification: boolean
+  seededEquipment: boolean
+  seededCycleGoalsCount: number
+  seededPreferences: boolean
 }
 
 export interface SaveWorkoutSessionOptions {
@@ -98,6 +139,13 @@ export interface StorageRepository {
   getSessions(): Promise<WorkoutSession[]>
   getSession(id: string): Promise<WorkoutSession | undefined>
   getGamificationProfile(): Promise<GamificationProfile | undefined>
+  getEquipment(): Promise<EquipmentInventory | undefined>
+  saveEquipment(inventory: EquipmentInventory): Promise<EquipmentInventory>
+  getCycleGoals(): Promise<CycleGoal[]>
+  getCycleGoal(cycle: number): Promise<CycleGoal | undefined>
+  saveCycleGoal(goal: CycleGoal): Promise<CycleGoal>
+  getPreferences(): Promise<AppPreferences | undefined>
+  savePreferences(preferences: AppPreferences): Promise<AppPreferences>
   saveWorkoutSession(
     session: WorkoutSession,
     options?: SaveWorkoutSessionOptions,
@@ -146,8 +194,42 @@ export function createDexieStorageBackend(
     },
     clearGamification: () => db.gamification.clear(),
 
+    getEquipment: (id) => db.equipment.get(id),
+    putEquipment: async (inventory) => {
+      await db.equipment.put(inventory)
+    },
+    clearEquipment: () => db.equipment.clear(),
+
+    getAllCycleGoals: () => db.cycleGoals.toArray(),
+    putCycleGoal: async (goal) => {
+      await db.cycleGoals.put(goal)
+    },
+    bulkPutCycleGoals: async (goals) => {
+      if (goals.length > 0) {
+        await db.cycleGoals.bulkPut(goals)
+      }
+    },
+    clearCycleGoals: () => db.cycleGoals.clear(),
+
+    getPreferences: (id) => db.preferences.get(id),
+    putPreferences: async (preferences) => {
+      await db.preferences.put(preferences)
+    },
+    clearPreferences: () => db.preferences.clear(),
+
     runInTransaction: <T>(fn: () => Promise<T>) =>
-      db.transaction('rw', db.profiles, db.sessions, db.gamification, fn),
+      db.transaction(
+        'rw',
+        [
+          db.profiles,
+          db.sessions,
+          db.gamification,
+          db.equipment,
+          db.cycleGoals,
+          db.preferences,
+        ],
+        fn,
+      ),
   }
 }
 
@@ -155,6 +237,9 @@ export function createInMemoryStorageBackend(): StorageBackend {
   let profiles = new Map<LiftName, LiftProfile>()
   let sessions = new Map<string, WorkoutSession>()
   let gamification = new Map<string, GamificationProfile>()
+  let equipment = new Map<string, EquipmentInventory>()
+  let cycleGoals = new Map<string, CycleGoal>()
+  let preferences = new Map<string, AppPreferences>()
   let transactionDepth = 0
 
   return {
@@ -205,11 +290,50 @@ export function createInMemoryStorageBackend(): StorageBackend {
       gamification.clear()
     },
 
+    getEquipment: async (id) => {
+      const found = equipment.get(id)
+      return found ? cloneValue(found) : undefined
+    },
+    putEquipment: async (inventory) => {
+      equipment.set(inventory.id, cloneValue(inventory))
+    },
+    clearEquipment: async () => {
+      equipment.clear()
+    },
+
+    getAllCycleGoals: async () =>
+      Array.from(cycleGoals.values()).map((item) => cloneValue(item)),
+    putCycleGoal: async (goal) => {
+      cycleGoals.set(goal.id, cloneValue(goal))
+    },
+    bulkPutCycleGoals: async (items) => {
+      for (const item of items) {
+        cycleGoals.set(item.id, cloneValue(item))
+      }
+    },
+    clearCycleGoals: async () => {
+      cycleGoals.clear()
+    },
+
+    getPreferences: async (id) => {
+      const found = preferences.get(id)
+      return found ? cloneValue(found) : undefined
+    },
+    putPreferences: async (item) => {
+      preferences.set(item.id, cloneValue(item))
+    },
+    clearPreferences: async () => {
+      preferences.clear()
+    },
+
     runInTransaction: async <T>(fn: () => Promise<T>) => {
       const isOuter = transactionDepth === 0
       const profilesBackup = isOuter ? cloneValue(profiles) : null
       const sessionsBackup = isOuter ? cloneValue(sessions) : null
       const gamificationBackup = isOuter ? cloneValue(gamification) : null
+      const equipmentBackup = isOuter ? cloneValue(equipment) : null
+      const cycleGoalsBackup = isOuter ? cloneValue(cycleGoals) : null
+      const preferencesBackup = isOuter ? cloneValue(preferences) : null
 
       transactionDepth += 1
       try {
@@ -219,11 +343,17 @@ export function createInMemoryStorageBackend(): StorageBackend {
           isOuter &&
           profilesBackup &&
           sessionsBackup &&
-          gamificationBackup
+          gamificationBackup &&
+          equipmentBackup &&
+          cycleGoalsBackup &&
+          preferencesBackup
         ) {
           profiles = profilesBackup
           sessions = sessionsBackup
           gamification = gamificationBackup
+          equipment = equipmentBackup
+          cycleGoals = cycleGoalsBackup
+          preferences = preferencesBackup
         }
         throw error
       } finally {
@@ -458,6 +588,17 @@ function assertValidLiftProfile(
   }
 }
 
+function isAppTheme(value: unknown): value is AppTheme {
+  return (
+    typeof value === 'string' &&
+    (APP_THEMES as readonly string[]).includes(value)
+  )
+}
+
+function isNonNegativeNumber(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= 0
+}
+
 function assertValidWorkoutSession(
   item: unknown,
   index: number,
@@ -489,6 +630,32 @@ function assertValidWorkoutSession(
       `sessions[${index}] no cumple con la estructura de WorkoutSession.`,
     )
   }
+
+  if (item.durationSec !== undefined && !isNonNegativeNumber(item.durationSec)) {
+    throw new BackupValidationError(
+      `sessions[${index}].durationSec debe ser un número no negativo.`,
+    )
+  }
+
+  if (item.blockDurationsSec !== undefined) {
+    if (!isRecord(item.blockDurationsSec)) {
+      throw new BackupValidationError(
+        `sessions[${index}].blockDurationsSec debe ser un objeto válido.`,
+      )
+    }
+    for (const [key, value] of Object.entries(item.blockDurationsSec)) {
+      if (!(SESSION_BLOCK_KEYS as readonly string[]).includes(key)) {
+        throw new BackupValidationError(
+          `sessions[${index}].blockDurationsSec contiene un bloque inválido: ${key}.`,
+        )
+      }
+      if (value !== undefined && !isNonNegativeNumber(value)) {
+        throw new BackupValidationError(
+          `sessions[${index}].blockDurationsSec.${key} debe ser un número no negativo.`,
+        )
+      }
+    }
+  }
 }
 
 function assertValidGamificationProfile(
@@ -512,6 +679,106 @@ function assertValidGamificationProfile(
   ) {
     throw new BackupValidationError(
       'gamification no cumple con la estructura de GamificationProfile.',
+    )
+  }
+}
+
+function assertValidEquipmentInventory(
+  item: unknown,
+): asserts item is EquipmentInventory {
+  if (!isRecord(item)) {
+    throw new BackupValidationError(
+      'equipment debe ser un objeto válido o null.',
+    )
+  }
+  if (
+    !isNonEmptyString(item.id) ||
+    !isNonNegativeNumber(item.barWeightKg) ||
+    !Array.isArray(item.platePairs) ||
+    typeof item.hasDumbbells !== 'boolean' ||
+    typeof item.hasBands !== 'boolean' ||
+    typeof item.hasBench !== 'boolean' ||
+    typeof item.hasRack !== 'boolean' ||
+    typeof item.hasPullupBar !== 'boolean' ||
+    !isNonEmptyString(item.updatedAt)
+  ) {
+    throw new BackupValidationError(
+      'equipment no cumple con la estructura de EquipmentInventory.',
+    )
+  }
+  for (let index = 0; index < item.platePairs.length; index += 1) {
+    const plate = item.platePairs[index]
+    if (
+      !isRecord(plate) ||
+      !isFiniteNumber(plate.weightKg) ||
+      plate.weightKg <= 0 ||
+      !isNonNegativeNumber(plate.pairs) ||
+      !Number.isInteger(plate.pairs)
+    ) {
+      throw new BackupValidationError(
+        `equipment.platePairs[${index}] tiene peso o cantidad de pares inválidos.`,
+      )
+    }
+  }
+}
+
+function assertValidCycleGoal(
+  item: unknown,
+  index: number,
+): asserts item is CycleGoal {
+  if (!isRecord(item)) {
+    throw new BackupValidationError(
+      `cycleGoals[${index}] debe ser un objeto válido.`,
+    )
+  }
+  if (
+    !isNonEmptyString(item.id) ||
+    !isFiniteNumber(item.cycle) ||
+    !Number.isInteger(item.cycle) ||
+    item.cycle < 1 ||
+    !isFiniteNumber(item.targetSessions) ||
+    !Number.isInteger(item.targetSessions) ||
+    item.targetSessions < 1 ||
+    !isRecord(item.target1RmByLift) ||
+    typeof item.rewardTitle !== 'string' ||
+    !isNonEmptyString(item.updatedAt)
+  ) {
+    throw new BackupValidationError(
+      `cycleGoals[${index}] no cumple con la estructura de CycleGoal.`,
+    )
+  }
+  for (const [liftKey, targetValue] of Object.entries(item.target1RmByLift)) {
+    if (!isLiftName(liftKey)) {
+      throw new BackupValidationError(
+        `cycleGoals[${index}].target1RmByLift contiene un levantamiento inválido: ${liftKey}.`,
+      )
+    }
+    if (targetValue !== undefined && !isNonNegativeNumber(targetValue)) {
+      throw new BackupValidationError(
+        `cycleGoals[${index}].target1RmByLift.${liftKey} debe ser un número no negativo.`,
+      )
+    }
+  }
+}
+
+function assertValidAppPreferences(
+  item: unknown,
+): asserts item is AppPreferences {
+  if (!isRecord(item)) {
+    throw new BackupValidationError(
+      'preferences debe ser un objeto válido o null.',
+    )
+  }
+  if (
+    !isNonEmptyString(item.id) ||
+    !isAppTheme(item.theme) ||
+    !isNonNegativeNumber(item.defaultRestSec) ||
+    typeof item.soundEnabled !== 'boolean' ||
+    typeof item.vibrationEnabled !== 'boolean' ||
+    !isNonEmptyString(item.updatedAt)
+  ) {
+    throw new BackupValidationError(
+      'preferences no cumple con la estructura de AppPreferences.',
     )
   }
 }
@@ -556,13 +823,52 @@ export function validateBackupSnapshot(raw: unknown): BackupSnapshot {
     assertValidGamificationProfile(raw.gamification)
   }
 
-  return cloneValue({
+  let equipment: EquipmentInventory | null | undefined
+  if (raw.equipment !== undefined) {
+    if (raw.equipment !== null) {
+      assertValidEquipmentInventory(raw.equipment)
+    }
+    equipment = raw.equipment
+  }
+
+  let cycleGoals: CycleGoal[] | undefined
+  if (raw.cycleGoals !== undefined) {
+    if (!Array.isArray(raw.cycleGoals)) {
+      throw new BackupValidationError('cycleGoals debe ser un arreglo.')
+    }
+    for (let index = 0; index < raw.cycleGoals.length; index += 1) {
+      assertValidCycleGoal(raw.cycleGoals[index], index)
+    }
+    cycleGoals = raw.cycleGoals
+  }
+
+  let preferences: AppPreferences | null | undefined
+  if (raw.preferences !== undefined) {
+    if (raw.preferences !== null) {
+      assertValidAppPreferences(raw.preferences)
+    }
+    preferences = raw.preferences
+  }
+
+  const normalized: BackupSnapshot = {
     schemaVersion: raw.schemaVersion,
     exportedAt: raw.exportedAt,
     profiles: raw.profiles,
     sessions: raw.sessions,
     gamification: raw.gamification,
-  })
+  }
+
+  if (equipment !== undefined) {
+    normalized.equipment = equipment
+  }
+  if (cycleGoals !== undefined) {
+    normalized.cycleGoals = cycleGoals
+  }
+  if (preferences !== undefined) {
+    normalized.preferences = preferences
+  }
+
+  return cloneValue(normalized)
 }
 
 export function createStorageRepository(
@@ -594,6 +900,34 @@ export function createStorageRepository(
         seededGamification = true
       }
 
+      let equipment = await backend.getEquipment(DEFAULT_EQUIPMENT_ID)
+      let seededEquipment = false
+
+      if (!equipment) {
+        equipment = createDefaultEquipmentInventory(nowIso)
+        await backend.putEquipment(equipment)
+        seededEquipment = true
+      }
+
+      let cycleGoals = await backend.getAllCycleGoals()
+      let seededCycleGoalsCount = 0
+
+      if (cycleGoals.length === 0) {
+        const defaultGoal = createDefaultCycleGoal(nowIso, 1)
+        await backend.putCycleGoal(defaultGoal)
+        cycleGoals = [defaultGoal]
+        seededCycleGoalsCount = 1
+      }
+
+      let preferences = await backend.getPreferences(DEFAULT_PREFERENCES_ID)
+      let seededPreferences = false
+
+      if (!preferences) {
+        preferences = createDefaultPreferences(nowIso)
+        await backend.putPreferences(preferences)
+        seededPreferences = true
+      }
+
       let seededSessionsCount = 0
       if (includeSampleSessions) {
         const existingSessions = await backend.getAllSessions()
@@ -619,9 +953,15 @@ export function createStorageRepository(
       return {
         profiles,
         gamification,
+        equipment,
+        cycleGoals,
+        preferences,
         seededProfilesCount: missingProfiles.length,
         seededSessionsCount,
         seededGamification,
+        seededEquipment,
+        seededCycleGoalsCount,
+        seededPreferences,
       }
     })
   }
@@ -659,11 +999,15 @@ export function createStorageRepository(
   async function exportBackupSnapshot(
     nowIso: string = new Date().toISOString(),
   ): Promise<BackupSnapshot> {
-    const [profiles, sessions, gamification] = await Promise.all([
-      backend.getAllProfiles(),
-      backend.getAllSessions(),
-      backend.getGamification(DEFAULT_GAMIFICATION_ID),
-    ])
+    const [profiles, sessions, gamification, equipment, cycleGoals, preferences] =
+      await Promise.all([
+        backend.getAllProfiles(),
+        backend.getAllSessions(),
+        backend.getGamification(DEFAULT_GAMIFICATION_ID),
+        backend.getEquipment(DEFAULT_EQUIPMENT_ID),
+        backend.getAllCycleGoals(),
+        backend.getPreferences(DEFAULT_PREFERENCES_ID),
+      ])
 
     return {
       schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -671,6 +1015,9 @@ export function createStorageRepository(
       profiles,
       sessions,
       gamification: gamification ?? null,
+      equipment: equipment ?? null,
+      cycleGoals,
+      preferences: preferences ?? null,
     }
   }
 
@@ -695,6 +1042,45 @@ export function createStorageRepository(
       }
       if (snapshot.gamification !== null) {
         await backend.putGamification(snapshot.gamification)
+      }
+
+      if (snapshot.equipment !== undefined) {
+        await backend.clearEquipment()
+        if (snapshot.equipment !== null) {
+          await backend.putEquipment({
+            ...snapshot.equipment,
+            id: DEFAULT_EQUIPMENT_ID,
+          })
+        }
+      } else if (!(await backend.getEquipment(DEFAULT_EQUIPMENT_ID))) {
+        await backend.putEquipment(
+          createDefaultEquipmentInventory(snapshot.exportedAt),
+        )
+      }
+
+      if (snapshot.cycleGoals !== undefined) {
+        await backend.clearCycleGoals()
+        if (snapshot.cycleGoals.length > 0) {
+          await backend.bulkPutCycleGoals(snapshot.cycleGoals)
+        }
+      } else if ((await backend.getAllCycleGoals()).length === 0) {
+        await backend.putCycleGoal(
+          createDefaultCycleGoal(snapshot.exportedAt, 1),
+        )
+      }
+
+      if (snapshot.preferences !== undefined) {
+        await backend.clearPreferences()
+        if (snapshot.preferences !== null) {
+          await backend.putPreferences({
+            ...snapshot.preferences,
+            id: DEFAULT_PREFERENCES_ID,
+          })
+        }
+      } else if (!(await backend.getPreferences(DEFAULT_PREFERENCES_ID))) {
+        await backend.putPreferences(
+          createDefaultPreferences(snapshot.exportedAt),
+        )
       }
     })
 
@@ -723,6 +1109,33 @@ export function createStorageRepository(
     getSession: (id) => backend.getSession(id),
     getGamificationProfile: () =>
       backend.getGamification(DEFAULT_GAMIFICATION_ID),
+    getEquipment: () => backend.getEquipment(DEFAULT_EQUIPMENT_ID),
+    saveEquipment: async (inventory) => {
+      const normalized: EquipmentInventory = {
+        ...inventory,
+        id: inventory.id || DEFAULT_EQUIPMENT_ID,
+      }
+      await backend.putEquipment(normalized)
+      return normalized
+    },
+    getCycleGoals: () => backend.getAllCycleGoals(),
+    getCycleGoal: async (cycle) => {
+      const goals = await backend.getAllCycleGoals()
+      return goals.find((goal) => goal.cycle === cycle)
+    },
+    saveCycleGoal: async (goal) => {
+      await backend.putCycleGoal(goal)
+      return goal
+    },
+    getPreferences: () => backend.getPreferences(DEFAULT_PREFERENCES_ID),
+    savePreferences: async (preferences) => {
+      const normalized: AppPreferences = {
+        ...preferences,
+        id: preferences.id || DEFAULT_PREFERENCES_ID,
+      }
+      await backend.putPreferences(normalized)
+      return normalized
+    },
     saveWorkoutSession,
     exportBackupSnapshot,
     exportBackupJson,
@@ -773,6 +1186,31 @@ export const getSession = (id: string): Promise<WorkoutSession | undefined> =>
 export const getGamificationProfile = (): Promise<
   GamificationProfile | undefined
 > => getDefaultStorageRepository().getGamificationProfile()
+
+export const getEquipment = (): Promise<EquipmentInventory | undefined> =>
+  getDefaultStorageRepository().getEquipment()
+
+export const saveEquipment = (
+  inventory: EquipmentInventory,
+): Promise<EquipmentInventory> =>
+  getDefaultStorageRepository().saveEquipment(inventory)
+
+export const getCycleGoals = (): Promise<CycleGoal[]> =>
+  getDefaultStorageRepository().getCycleGoals()
+
+export const getCycleGoal = (cycle: number): Promise<CycleGoal | undefined> =>
+  getDefaultStorageRepository().getCycleGoal(cycle)
+
+export const saveCycleGoal = (goal: CycleGoal): Promise<CycleGoal> =>
+  getDefaultStorageRepository().saveCycleGoal(goal)
+
+export const getPreferences = (): Promise<AppPreferences | undefined> =>
+  getDefaultStorageRepository().getPreferences()
+
+export const savePreferences = (
+  preferences: AppPreferences,
+): Promise<AppPreferences> =>
+  getDefaultStorageRepository().savePreferences(preferences)
 
 export const saveWorkoutSession = (
   session: WorkoutSession,

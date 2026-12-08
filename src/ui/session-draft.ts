@@ -5,6 +5,7 @@ import {
 } from '../domain/rules'
 import type {
   AssistanceExerciseLog,
+  BlockDurationsSec,
   CompletedSetEntry,
   LiftName,
   LiftProfile,
@@ -284,7 +285,12 @@ export function buildDraftPreview(draft: SessionDraft): SessionDraftPreview {
 
 export function buildWorkoutSessionFromDraft(
   draft: SessionDraft,
-  options: { id?: string; createdAt?: string } = {},
+  options: {
+    id?: string
+    createdAt?: string
+    durationSec?: number
+    blockDurationsSec?: BlockDurationsSec
+  } = {},
 ): WorkoutSession {
   const createdAt = options.createdAt ?? new Date().toISOString()
   const safeLiftSlug = draft.lift
@@ -326,6 +332,8 @@ export function buildWorkoutSessionFromDraft(
     cooldownDone: draft.cooldownDone,
     cooldownNotes: draft.cooldownNotes.trim() || undefined,
     notes: draft.notes.trim() || undefined,
+    durationSec: options.durationSec,
+    blockDurationsSec: options.blockDurationsSec,
     xpEarned: preview.xpEarned,
     createdAt,
   }

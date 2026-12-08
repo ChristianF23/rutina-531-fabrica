@@ -4,8 +4,11 @@ import {
   estimateEpley1Rm,
 } from '../domain/rules'
 import type {
+  AppPreferences,
   AssistanceExerciseLog,
   CompletedSetEntry,
+  CycleGoal,
+  EquipmentInventory,
   GamificationProfile,
   LiftName,
   LiftProfile,
@@ -14,6 +17,9 @@ import type {
 } from '../domain/types'
 
 export const DEFAULT_GAMIFICATION_ID = 'default'
+export const DEFAULT_EQUIPMENT_ID = 'default'
+export const DEFAULT_PREFERENCES_ID = 'default'
+export const DEFAULT_CYCLE_GOAL_ID = 'cycle-1'
 export const DEFAULT_SEED_TIMESTAMP = '2026-12-08T09:00:00.000Z'
 
 const DEFAULT_INCREMENT_KG = 0.5
@@ -345,6 +351,60 @@ export function createInitialGamificationProfile(
     sessionsCompleted: 0,
     bestEstimated1RmKg: {},
     unlockedBadges: [],
+    updatedAt: nowIso,
+  }
+}
+
+export function createDefaultEquipmentInventory(
+  nowIso: string = DEFAULT_SEED_TIMESTAMP,
+): EquipmentInventory {
+  return {
+    id: DEFAULT_EQUIPMENT_ID,
+    barWeightKg: 10,
+    platePairs: [
+      { weightKg: 10, pairs: 1 },
+      { weightKg: 5, pairs: 2 },
+      { weightKg: 2.5, pairs: 2 },
+      { weightKg: 1.25, pairs: 2 },
+    ],
+    hasDumbbells: true,
+    hasBands: true,
+    hasBench: true,
+    hasRack: false,
+    hasPullupBar: false,
+    updatedAt: nowIso,
+  }
+}
+
+export function createDefaultCycleGoal(
+  nowIso: string = DEFAULT_SEED_TIMESTAMP,
+  cycle = 1,
+): CycleGoal {
+  return {
+    id: cycle === 1 ? DEFAULT_CYCLE_GOAL_ID : `cycle-${cycle}`,
+    cycle,
+    targetSessions: 16,
+    target1RmByLift: {
+      Deadlift: 25,
+      'Press banca': 25,
+      Sentadilla: 30,
+      'Press militar': 18,
+    },
+    rewardTitle: 'Completar el primer ciclo 5/3/1 (16 sesiones)',
+    rewardNotes: 'Celebrar el cierre del ciclo con equipo o premio personal.',
+    updatedAt: nowIso,
+  }
+}
+
+export function createDefaultPreferences(
+  nowIso: string = DEFAULT_SEED_TIMESTAMP,
+): AppPreferences {
+  return {
+    id: DEFAULT_PREFERENCES_ID,
+    theme: 'vader',
+    defaultRestSec: 90,
+    soundEnabled: true,
+    vibrationEnabled: true,
     updatedAt: nowIso,
   }
 }

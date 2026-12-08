@@ -64,6 +64,18 @@ export interface AssistanceExerciseLog {
   notes?: string
 }
 
+export const SESSION_BLOCK_KEYS = [
+  'warmup',
+  'main',
+  'fsl',
+  'assistance',
+  'cooldown',
+] as const
+
+export type SessionBlockKey = (typeof SESSION_BLOCK_KEYS)[number]
+
+export type BlockDurationsSec = Partial<Record<SessionBlockKey, number>>
+
 export interface WorkoutSession {
   id: string
   date: string
@@ -81,6 +93,8 @@ export interface WorkoutSession {
   cooldownDone: boolean
   cooldownNotes?: string
   notes?: string
+  durationSec?: number
+  blockDurationsSec?: BlockDurationsSec
   xpEarned: number
   createdAt: string
 }
@@ -115,10 +129,69 @@ export interface GamificationProfile {
   updatedAt: string
 }
 
+export interface PlatePair {
+  weightKg: number
+  pairs: number
+}
+
+export interface EquipmentInventory {
+  id: string
+  barWeightKg: number
+  platePairs: PlatePair[]
+  hasDumbbells: boolean
+  hasBands: boolean
+  hasBench: boolean
+  hasRack: boolean
+  hasPullupBar: boolean
+  updatedAt: string
+}
+
+export interface PlateLoadoutResult {
+  targetWeightKg: number
+  achievedWeightKg: number
+  barWeightKg: number
+  perSidePlates: PlatePair[]
+  deltaKg: number
+  isExact: boolean
+  belowBarWeight: boolean
+}
+
+export interface RecalibrationResult {
+  estimated1RmKg: number
+  suggestedTmKg: number
+  tmRatio: number
+}
+
+export interface CycleGoal {
+  id: string
+  cycle: number
+  targetSessions: number
+  target1RmByLift: Partial<Record<LiftName, number>>
+  rewardTitle: string
+  rewardNotes?: string
+  updatedAt: string
+}
+
+export const APP_THEMES = ['vader', 'classic'] as const
+
+export type AppTheme = (typeof APP_THEMES)[number]
+
+export interface AppPreferences {
+  id: string
+  theme: AppTheme
+  defaultRestSec: number
+  soundEnabled: boolean
+  vibrationEnabled: boolean
+  updatedAt: string
+}
+
 export interface BackupSnapshot {
   schemaVersion: number
   exportedAt: string
   profiles: LiftProfile[]
   sessions: WorkoutSession[]
   gamification: GamificationProfile | null
+  equipment?: EquipmentInventory | null
+  cycleGoals?: CycleGoal[]
+  preferences?: AppPreferences | null
 }

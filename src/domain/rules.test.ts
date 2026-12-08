@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   buildSessionPrescription,
   calculateLevelFromXp,
+  calculatePlateLoadout,
   calculateSessionXp,
   computeAssistanceCompletionRatio,
   estimateEpley1Rm,
   evaluateBadges,
+  recalibrateProfileFromCycle,
   roundToIncrement,
   shouldSuggestTmRecalibration,
   XP_PER_LEVEL,
@@ -358,5 +360,120 @@ describe('evaluateBadges', () => {
     expect(badges.find((b) => b.id === 'streak_7')?.unlockedAt).toBe(
       '2026-11-20T10:00:00.000Z',
     )
+  })
+})
+
+describe('recalibrateProfileFromCycle', () => {
+  it('estimates 1RM and calculates 90% TM rounded to the chosen increment', () => {
+    // 17 kg x 8 reps => Epley 1RM = 21.53; 90% = 19.377 => rounded to 0.5 kg = 19.5
+    const result = recalibrateProfileFromCycle(17, 8, { incrementKg: 0.5 })
+    expect(result.estimated1RmKg).toBe(21.53)
+    expect(result.tmRatio).toBe(0.9)
+    expect(result.suggestedTmKg).toBe(19.5)
+  })
+
+  it('supports custom 85% conservative TM ratio and default 2.5 kg increment', () => {
+    // 100 kg x 5 reps => Epley 1RM = 116.67; 85% = 99.1695 => rounded to 2.5 kg = 100
+    const result = recalibrateProfileFromCycle(100, 5, { tmRatio: 0.85 })
+    expect(result.estimated1RmKg).toBe(116.67)
+    expect(result.tmRatio).toBe(0.85)
+    expect(result.suggestedTmKg).toBe(100)
+  })
+
+  it('returns zeroes safely when inputs are invalid or non-positive', () => {
+    const result = recalibrateProfileFromCycle(0, 8, { tmRatio: 1.5 })
+    expect(result).toEqual({
+      estimated1RmKg: 0,
+      suggestedTmKg: 0,
+      tmRatio: 0.9,
+    })
+  })
+})
+
+describe('calculatePlateLoadout', () => {
+  const homeInventory = {
+    barWeightKg: 10,
+    platePairs: [
+      { weightKg: 10, pairs: 1 },
+      { weightKg: 5, pairs: 2 },
+      { weightKg: 2.5, pairs: 2 },
+      { weightKg: 1.25, pairs: 2 },
+    ],
+  }
+
+  it('computes an exact plate loadout respecting available pairs', () => {
+    // Target 37.5 kg with 10 kg bar => 13.75 kg per side = 10 + 2.5 + 1.25
+    const loadout = calculatePlateLoadout(37.5, homeInventory)
+    expect(loadout.isExact).toBe(true)
+    expect(loadout.belowBarWeight).toBe(false)
+    expect(loadout.achievedWeightKg).toBe(37.5)
+    expect(loadout.deltaKg).toBe(0)
+    expect(loadout.perSidePlates).toEqual([
+      { weightKg: 10, pairs: 1 },
+      { weightKg: 2.5, pairs: 1 },
+      { weightKg: 1.25, pairs: 1 },
+    ])
+  })
+
+  it('finds exact non-greedy combinations when plate sizes are non-canonical', () => {
+    // Target 18 kg with 10 kg bar => 4 kg per side; plates [3, 2] => 2x2 kg beats greedy 3 kg
+    const loadout = calculatePlateLoadout(18, {
+      barWeightKg: 10,
+      platePairs: [
+        { weightKg: 3, pairs: 1 },
+        { weightKg: 2, pairs: 2 },
+      ],
+    })
+    expect(loadout.isExact).toBe(true)
+    expect(loadout.achievedWeightKg).toBe(18)
+    expect(loadout.perSidePlates).toEqual([{ weightKg: 2, pairs: 2 }])
+  })
+
+  it('returns the closest lighter achievable weight on ties and respects max inventory', () => {
+    // Target 16.25 kg with 10 kg bar and only 2.5 kg plates => 15 kg (delta -1.25) vs 20 kg (+3.75)
+    const limited = calculatePlateLoadout(16.25, {
+      barWeightKg: 10,
+      platePairs: [{ weightKg: 2.5, pairs: 2 }],
+    })
+    expect(limited.isExact).toBe(false)
+    expect(limited.achievedWeightKg).toBe(15)
+    expect(limited.deltaKg).toBe(-1.25)
+
+    // Tie: target 17.5 kg with 10 kg bar and only 5 kg plates => 10 kg (-7.5) vs 20 kg (+2.5) -> 20 kg is closer
+    const closerAbove = calculatePlateLoadout(17.5, {
+      barWeightKg: 10,
+      platePairs: [{ weightKg: 5, pairs: 1 }],
+    })
+    expect(closerAbove.achievedWeightKg).toBe(20)
+    expect(closerAbove.deltaKg).toBe(2.5)
+
+    // Exact tie: target 15 kg with 10 kg bar and only 5 kg plates => 10 kg (-5) vs 20 kg (+5) -> prefers lighter 10 kg
+    const exactTie = calculatePlateLoadout(15, {
+      barWeightKg: 10,
+      platePairs: [{ weightKg: 5, pairs: 1 }],
+    })
+    expect(exactTie.achievedWeightKg).toBe(10)
+    expect(exactTie.deltaKg).toBe(-5)
+  })
+
+  it('handles target weights at or below bar weight and empty plate inventories', () => {
+    const exactBar = calculatePlateLoadout(10, homeInventory)
+    expect(exactBar.isExact).toBe(true)
+    expect(exactBar.belowBarWeight).toBe(false)
+    expect(exactBar.perSidePlates).toEqual([])
+
+    const belowBar = calculatePlateLoadout(7.5, homeInventory)
+    expect(belowBar.isExact).toBe(false)
+    expect(belowBar.belowBarWeight).toBe(true)
+    expect(belowBar.achievedWeightKg).toBe(10)
+    expect(belowBar.deltaKg).toBe(2.5)
+
+    const noPlates = calculatePlateLoadout(20, {
+      barWeightKg: 10,
+      platePairs: [],
+    })
+    expect(noPlates.isExact).toBe(false)
+    expect(noPlates.achievedWeightKg).toBe(10)
+    expect(noPlates.deltaKg).toBe(-10)
   })
 })

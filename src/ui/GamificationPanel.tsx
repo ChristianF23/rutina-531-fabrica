@@ -32,7 +32,9 @@ export function GamificationPanel({
       <section className="panel" aria-label="Nivel y experiencia">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Nivel {xpProgress.level}</h2>
+            <h2 className="panel-title">
+              Nivel {xpProgress.level} · {xpProgress.rankTitle}
+            </h2>
             <p className="panel-subtitle">
               {xpProgress.totalXp} XP totales · faltan {xpProgress.xpToNextLevel}{' '}
               XP para nivel {xpProgress.level + 1}

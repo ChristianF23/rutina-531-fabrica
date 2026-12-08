@@ -72,6 +72,8 @@ function makeTestSession(
     cooldownDone: overrides.cooldownDone ?? true,
     cooldownNotes: overrides.cooldownNotes ?? 'Estiramientos suaves 5 min.',
     notes: overrides.notes ?? 'Sesión ligera de control técnico.',
+    durationSec: overrides.durationSec,
+    blockDurationsSec: overrides.blockDurationsSec,
     xpEarned: overrides.xpEarned ?? 0,
     createdAt: overrides.createdAt ?? '2026-12-08T10:00:00.000Z',
   }
@@ -418,5 +420,181 @@ describe('BackupSnapshot JSON export and import', () => {
     expect(await repo.getProfiles()).toHaveLength(4)
     expect(await repo.getSessions()).toHaveLength(2)
     expect((await repo.getGamificationProfile())?.sessionsCompleted).toBe(2)
+  })
+})
+
+describe('V2 data model: equipment, cycle goals, preferences, timing and v1 backup compatibility', () => {
+  it('seeds equipment, cycle goal and preferences idempotently without overwriting edits', async () => {
+    const repo = createStorageRepository(createInMemoryStorageBackend())
+    const first = await repo.ensureSeedData({
+      nowIso: '2026-12-08T09:00:00.000Z',
+    })
+
+    expect(first.seededEquipment).toBe(true)
+    expect(first.seededCycleGoalsCount).toBe(1)
+    expect(first.seededPreferences).toBe(true)
+    expect(first.equipment.barWeightKg).toBe(10)
+    expect(first.cycleGoals[0]?.targetSessions).toBe(16)
+    expect(first.preferences.theme).toBe('vader')
+
+    await repo.saveEquipment({
+      ...first.equipment,
+      barWeightKg: 20,
+      hasRack: true,
+      updatedAt: '2026-12-09T10:00:00.000Z',
+    })
+    await repo.savePreferences({
+      ...first.preferences,
+      theme: 'classic',
+      defaultRestSec: 120,
+      updatedAt: '2026-12-09T10:00:00.000Z',
+    })
+    await repo.saveCycleGoal({
+      ...first.cycleGoals[0],
+      rewardTitle: 'Comprar cinturón de levantamiento',
+      updatedAt: '2026-12-09T10:00:00.000Z',
+    })
+
+    const second = await repo.ensureSeedData({
+      nowIso: '2026-12-10T09:00:00.000Z',
+    })
+    expect(second.seededEquipment).toBe(false)
+    expect(second.seededCycleGoalsCount).toBe(0)
+    expect(second.seededPreferences).toBe(false)
+    expect((await repo.getEquipment())?.barWeightKg).toBe(20)
+    expect((await repo.getEquipment())?.hasRack).toBe(true)
+    expect((await repo.getPreferences())?.theme).toBe('classic')
+    expect((await repo.getCycleGoal(1))?.rewardTitle).toBe(
+      'Comprar cinturón de levantamiento',
+    )
+  })
+
+  it('persists session durationSec/blockDurationsSec and round-trips v2 backup snapshots', async () => {
+    const sourceRepo = createStorageRepository(createInMemoryStorageBackend())
+    const seeded = await sourceRepo.ensureSeedData({
+      nowIso: '2026-12-08T09:00:00.000Z',
+    })
+
+    await sourceRepo.saveEquipment({
+      ...seeded.equipment,
+      barWeightKg: 15,
+      platePairs: [{ weightKg: 5, pairs: 3 }],
+      updatedAt: '2026-12-08T10:00:00.000Z',
+    })
+    await sourceRepo.savePreferences({
+      ...seeded.preferences,
+      theme: 'vader',
+      defaultRestSec: 60,
+      soundEnabled: false,
+      updatedAt: '2026-12-08T10:00:00.000Z',
+    })
+    await sourceRepo.saveWorkoutSession(
+      makeTestSession({
+        id: 'timed-session',
+        durationSec: 2740,
+        blockDurationsSec: {
+          warmup: 320,
+          main: 780,
+          fsl: 640,
+          assistance: 820,
+          cooldown: 180,
+        },
+      }),
+      { nowIso: '2026-12-08T11:00:00.000Z' },
+    )
+
+    const exportedJson = await sourceRepo.exportBackupJson(
+      '2026-12-08T12:00:00.000Z',
+    )
+    const parsed = JSON.parse(exportedJson)
+    expect(parsed.schemaVersion).toBe(2)
+    expect(parsed.equipment.barWeightKg).toBe(15)
+    expect(parsed.preferences.defaultRestSec).toBe(60)
+    expect(parsed.cycleGoals).toHaveLength(1)
+
+    const targetRepo = createStorageRepository(createInMemoryStorageBackend())
+    await targetRepo.importBackupJson(exportedJson)
+
+    const restoredSession = await targetRepo.getSession('timed-session')
+    expect(restoredSession?.durationSec).toBe(2740)
+    expect(restoredSession?.blockDurationsSec?.main).toBe(780)
+    expect((await targetRepo.getEquipment())?.barWeightKg).toBe(15)
+    expect((await targetRepo.getPreferences())?.soundEnabled).toBe(false)
+    expect(await targetRepo.getCycleGoals()).toHaveLength(1)
+  })
+
+  it('imports legacy v1 backups without V2 fields and ensures V2 defaults exist', async () => {
+    const legacyV1Snapshot = {
+      schemaVersion: 1,
+      exportedAt: '2026-12-05T12:00:00.000Z',
+      profiles: [
+        {
+          lift: 'Deadlift',
+          rm_kg: 30,
+          tm_kg: 27,
+          incrementKg: 0.5,
+          currentCycle: 1,
+          currentWeek: 2,
+          updatedAt: '2026-12-05T10:00:00.000Z',
+        },
+      ],
+      sessions: [makeTestSession({ id: 'legacy-s1', date: '2026-12-05' })],
+      gamification: null,
+    }
+
+    const repo = createStorageRepository(createInMemoryStorageBackend())
+    const imported = await repo.importBackupJson(
+      JSON.stringify(legacyV1Snapshot),
+    )
+
+    expect(imported.schemaVersion).toBe(1)
+    expect((await repo.getProfile('Deadlift'))?.tm_kg).toBe(27)
+    expect(await repo.getSessions()).toHaveLength(1)
+    expect((await repo.getEquipment())?.barWeightKg).toBe(10)
+    expect((await repo.getPreferences())?.theme).toBe('vader')
+    expect(await repo.getCycleGoals()).toHaveLength(1)
+  })
+
+  it('rejects invalid V2 fields in backup snapshots without mutating stored state', async () => {
+    const repo = createStorageRepository(createInMemoryStorageBackend())
+    await repo.ensureSeedData({ nowIso: '2026-12-08T09:00:00.000Z' })
+
+    // Invalid theme
+    await expect(
+      repo.importBackupJson(
+        JSON.stringify({
+          schemaVersion: 2,
+          exportedAt: '2026-12-08T12:00:00.000Z',
+          profiles: [],
+          sessions: [],
+          gamification: null,
+          preferences: {
+            id: 'default',
+            theme: 'neon-pink',
+            defaultRestSec: 90,
+            soundEnabled: true,
+            vibrationEnabled: true,
+            updatedAt: '2026-12-08T12:00:00.000Z',
+          },
+        }),
+      ),
+    ).rejects.toThrow(BackupValidationError)
+
+    // Invalid negative durationSec on session
+    await expect(
+      repo.importBackupJson(
+        JSON.stringify({
+          schemaVersion: 2,
+          exportedAt: '2026-12-08T12:00:00.000Z',
+          profiles: [],
+          sessions: [makeTestSession({ id: 'bad-time', durationSec: -10 })],
+          gamification: null,
+        }),
+      ),
+    ).rejects.toThrow(BackupValidationError)
+
+    // Existing seeded data remains intact
+    expect(await repo.getProfiles()).toHaveLength(4)
+    expect((await repo.getPreferences())?.theme).toBe('vader')
   })
 })

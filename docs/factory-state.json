@@ -1,6 +1,6 @@
 {
     "project":  "rutina-531-fabrica",
-    "updatedAt":  "2026-12-08T19:01:49.967Z",
+    "updatedAt":  "2026-12-08T20:31:34.122Z",
     "pricing":  {
                     "default":  {
                                     "inputPer1M":  1.25,
@@ -242,6 +242,266 @@
                                           "phase":  "done",
                                           "at":  "2026-12-08T19:01:49.937Z",
                                           "note":  "Review aprobado por ambos revisores, Gate completo + PWA offline en verde y T4 marcada [x]."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T5",
+                      "title":  "Modelo de Datos V2: Equipo, Discos, Tiempos y Metas (src/domain + src/storage)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T19:56:25.841Z",
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  82902,
+                                    "outputTokens":  27634,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.38,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T19:52:48.334Z",
+                                          "note":  "Spec de modelo de datos V2 definida"
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T19:53:06.744Z",
+                                          "note":  "Implementando dominio y storage V2"
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T19:56:01.563Z",
+                                          "note":  "Gate determinista: failed."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T19:56:25.841Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T19:56:40.940Z",
+                                          "note":  "Gate completo en verde (46/46); en revisión de arquitectura"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T19:58:01.836Z",
+                                          "note":  "Completada y aprobada (46/46 tests, Dexie/Backup v2 retrocompatible)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T6",
+                      "title":  "Mi Equipo, Calculadora de Discos y Recalibracion Inicial (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:00:40.784Z",
+                                          "note":  "Construyendo en paralelo con T8"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:05:12.339Z",
+                                          "note":  "Gate completo en verde (69/69); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:07:33.729Z",
+                                          "note":  "Completada y aprobada (69/69 tests, ajustes UX móvil aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T7",
+                      "title":  "Temporizador de Sesion, Bloques y Descanso (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:18:45.275Z",
+                                          "note":  "Construyendo en paralelo con T9"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:24:04.104Z",
+                                          "note":  "Gate completo en verde (90/90); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:26:39.674Z",
+                                          "note":  "Completada y aprobada (90/90 tests, ajustes UX/batería aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T8",
+                      "title":  "Historial de Sesiones y Graficos SVG de Avance (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:00:41.944Z",
+                                          "note":  "Construyendo en paralelo con T6"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:05:13.578Z",
+                                          "note":  "Gate completo en verde (69/69); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:07:35.022Z",
+                                          "note":  "Completada y aprobada (69/69 tests, ajustes UX móvil aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T9",
+                      "title":  "Coach 5/3/1 Local-First y Metas de Ciclo (src/domain + src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "pending",
+                      "lastGateAt":  null,
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  0,
+                                    "outputTokens":  0,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:18:46.462Z",
+                                          "note":  "Construyendo en paralelo con T7"
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:24:05.246Z",
+                                          "note":  "Gate completo en verde (90/90); en revisión paralela"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:26:40.976Z",
+                                          "note":  "Completada y aprobada (90/90 tests, ajustes UX móvil aplicados)"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T10",
+                      "title":  "Tema Darth Vader / Clasico Azul y Rangos de la Fuerza (src/ui + CSS)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T20:29:17.720Z",
+                      "specPath":  null,
+                      "branch":  null,
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  80064,
+                                    "outputTokens":  26688,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.367,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T19:49:00.000Z",
+                                          "note":  "Promovida desde docs/wishlist.md tras /grill-me."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T20:27:38.176Z",
+                                          "note":  "Implementando tema Darth Vader / Clásico Azul y Rangos de la Fuerza"
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T20:29:17.720Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T20:29:55.493Z",
+                                          "note":  "Gate completo en verde (91/91); en revisión de contraste y UX"
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T20:31:34.094Z",
+                                          "note":  "V2 completada (91/91 tests, WCAG AA Vader/Clásico + Rangos de la Fuerza)"
                                       }
                                   ]
                   }

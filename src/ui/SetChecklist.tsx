@@ -1,4 +1,9 @@
-import type { CompletedSetEntry, SetCategory } from '../domain/types'
+import type {
+  CompletedSetEntry,
+  EquipmentInventory,
+  SetCategory,
+} from '../domain/types'
+import { formatPlateLoadoutSummary } from './equipment-view'
 
 export interface SetChecklistProps {
   title: string
@@ -6,6 +11,7 @@ export interface SetChecklistProps {
   category: SetCategory
   sets: CompletedSetEntry[]
   amrapReps?: number
+  equipment?: EquipmentInventory | null
   onToggleSet: (category: SetCategory, setId: string) => void
   onChangeAmrapReps?: (reps: number) => void
 }
@@ -20,6 +26,7 @@ export function SetChecklist({
   category,
   sets,
   amrapReps = 0,
+  equipment,
   onToggleSet,
   onChangeAmrapReps,
 }: SetChecklistProps) {
@@ -47,6 +54,9 @@ export function SetChecklist({
           const repsLabel = set.isAmrap
             ? `${set.targetReps}+ reps`
             : `${set.targetReps} reps`
+          const plateSummary = equipment
+            ? formatPlateLoadoutSummary(set.weightKg, equipment)
+            : null
 
           return (
             <div
@@ -68,6 +78,13 @@ export function SetChecklist({
                     {pctLabel} · {repsLabel}
                     {set.isAmrap ? ' · AMRAP' : ''}
                   </span>
+                  {plateSummary ? (
+                    <span
+                      className={`set-plates ${!plateSummary.isExact ? 'is-approx' : ''}`}
+                    >
+                      {plateSummary.text}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="set-status-text">
                   {set.completed ? 'Listo' : 'Marcar'}

@@ -1,23 +1,51 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import {
   LIFT_NAMES,
+  type AppPreferences,
+  type AppTheme,
+  type CycleGoal,
+  type EquipmentInventory,
   type GamificationProfile,
   type LiftName,
   type LiftProfile,
+  type SessionBlockKey,
   type WeekNumber,
+  type WorkoutSession,
 } from '../domain/types'
 import {
   ensureSeedData,
   exportBackupJson,
+  getCycleGoals,
+  getEquipment,
   getGamificationProfile,
+  getPreferences,
   getProfiles,
+  getSessions,
   importBackupJson,
+  saveCycleGoal,
+  saveEquipment,
+  savePreferences,
   saveProfile,
   saveWorkoutSession,
 } from '../storage/db'
 import { AssistanceChecklist } from './AssistanceChecklist'
+import { CoachPanel } from './CoachPanel'
+import { EquipmentPanel } from './EquipmentPanel'
 import { GamificationPanel } from './GamificationPanel'
+import { HistoryPanel } from './HistoryPanel'
+import { SessionTimerBar } from './SessionTimerBar'
 import { SetChecklist } from './SetChecklist'
+import {
+  activateTimerBlock,
+  cancelRestCountdown,
+  createInitialTimerState,
+  extractPersistedTiming,
+  pauseTimer,
+  resetTimer,
+  startOrResumeTimer,
+  startRestCountdown,
+  type SessionTimerState,
+} from './session-timer'
 import {
   buildXpLevelProgress,
   getTmRecalibrationAlert,
@@ -35,7 +63,7 @@ import {
 
 const WEEKS: readonly WeekNumber[] = [1, 2, 3, 4]
 
-type ActiveTab = 'session' | 'progress'
+type ActiveTab = 'session' | 'progress' | 'equipment'
 
 interface SaveFeedback {
   lift: LiftName
@@ -47,6 +75,13 @@ export function SessionScreen() {
   const [profiles, setProfiles] = useState<LiftProfile[]>([])
   const [gamification, setGamification] = useState<GamificationProfile | null>(
     null,
+  )
+  const [equipment, setEquipment] = useState<EquipmentInventory | null>(null)
+  const [preferences, setPreferences] = useState<AppPreferences | null>(null)
+  const [cycleGoal, setCycleGoal] = useState<CycleGoal | null>(null)
+  const [sessions, setSessions] = useState<WorkoutSession[]>([])
+  const [timerState, setTimerState] = useState<SessionTimerState>(() =>
+    createInitialTimerState(90),
   )
   const [activeTab, setActiveTab] = useState<ActiveTab>('session')
   const [draft, setDraft] = useState<SessionDraft | null>(null)
@@ -62,6 +97,19 @@ export function SessionScreen() {
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   )
+
+  const activeTheme: AppTheme = preferences?.theme ?? 'vader'
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        activeTheme === 'vader' ? '#08090c' : '#0b1020',
+      )
+    }
+  }, [activeTheme])
 
   useEffect(() => {
     function handleOnline() {
@@ -85,9 +133,17 @@ export function SessionScreen() {
     async function bootstrap() {
       try {
         const seeded = await ensureSeedData()
+        const loadedSessions = await getSessions()
         if (!active) return
         setProfiles(seeded.profiles)
         setGamification(seeded.gamification)
+        setEquipment(seeded.equipment)
+        setPreferences(seeded.preferences)
+        setCycleGoal(seeded.cycleGoals[0] ?? null)
+        setTimerState(
+          createInitialTimerState(seeded.preferences.defaultRestSec),
+        )
+        setSessions(loadedSessions)
         const initialProfile =
           seeded.profiles.find((p) => p.lift === 'Deadlift') ??
           seeded.profiles[0]
@@ -129,6 +185,11 @@ export function SessionScreen() {
     setEditingWeights(false)
     setSaveFeedback(null)
     setErrorMessage(null)
+    setTimerState(resetTimer(preferences?.defaultRestSec ?? 90))
+  }
+
+  function touchTimerBlock(block: SessionBlockKey) {
+    setTimerState((prev) => activateTimerBlock(prev, block, Date.now()))
   }
 
   function changeWeek(week: WeekNumber) {
@@ -212,9 +273,12 @@ export function SessionScreen() {
     setSaveFeedback(null)
 
     try {
-      const sessionPayload = buildWorkoutSessionFromDraft(draft)
+      const timing = extractPersistedTiming(timerState, Date.now())
+      const sessionPayload = buildWorkoutSessionFromDraft(draft, timing)
       const result = await saveWorkoutSession(sessionPayload)
       setGamification(result.gamification)
+      setSessions(await getSessions())
+      setTimerState(resetTimer(preferences?.defaultRestSec ?? 90))
 
       const updatedProfile: LiftProfile = {
         ...activeProfile,
@@ -242,6 +306,80 @@ export function SessionScreen() {
       )
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleSaveEquipment(next: EquipmentInventory) {
+    const saved = await saveEquipment(next)
+    setEquipment(saved)
+  }
+
+  async function handleSaveCycleGoal(next: CycleGoal) {
+    const saved = await saveCycleGoal(next)
+    setCycleGoal(saved)
+  }
+
+  async function handleToggleTheme() {
+    const nextTheme: AppTheme = activeTheme === 'vader' ? 'classic' : 'vader'
+    const basePrefs: AppPreferences = preferences ?? {
+      id: 'default',
+      theme: activeTheme,
+      defaultRestSec: 90,
+      soundEnabled: true,
+      vibrationEnabled: true,
+      updatedAt: new Date().toISOString(),
+    }
+    const nextPrefs: AppPreferences = {
+      ...basePrefs,
+      theme: nextTheme,
+      updatedAt: new Date().toISOString(),
+    }
+    setPreferences(nextPrefs)
+    try {
+      const saved = await savePreferences(nextPrefs)
+      setPreferences(saved)
+    } catch (error) {
+      setPreferences(basePrefs)
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo guardar la preferencia de tema.',
+      )
+    }
+  }
+
+  async function handleApplyRecalibration(
+    lift: LiftName,
+    nextRmKg: number,
+    nextTmKg: number,
+  ) {
+    const targetProfile = profiles.find((item) => item.lift === lift)
+    if (!targetProfile) {
+      throw new Error(`No se encontró el perfil de ${lift}.`)
+    }
+
+    const updatedProfile: LiftProfile = {
+      ...targetProfile,
+      rm_kg: nextRmKg,
+      tm_kg: nextTmKg,
+      updatedAt: new Date().toISOString(),
+    }
+
+    await saveProfile(updatedProfile)
+    setProfiles((prev) =>
+      prev.map((item) => (item.lift === lift ? updatedProfile : item)),
+    )
+
+    if (draft && draft.lift === lift) {
+      setDraft(
+        createSessionDraft(updatedProfile, {
+          cycle: draft.cycle,
+          week: draft.week,
+          date: draft.date,
+        }),
+      )
+      setRmInput(String(updatedProfile.rm_kg))
+      setTmInput(String(updatedProfile.tm_kg))
     }
   }
 
@@ -278,10 +416,38 @@ export function SessionScreen() {
         const seeded = await ensureSeedData()
         refreshedProfiles = seeded.profiles
         setGamification(seeded.gamification)
+        setEquipment(seeded.equipment)
+        setPreferences(seeded.preferences)
+        setCycleGoal(seeded.cycleGoals[0] ?? null)
       } else {
-        const refreshedGamification = await getGamificationProfile()
+        const [
+          refreshedGamification,
+          refreshedEquipment,
+          refreshedPreferences,
+          refreshedGoals,
+        ] = await Promise.all([
+          getGamificationProfile(),
+          getEquipment(),
+          getPreferences(),
+          getCycleGoals(),
+        ])
         setGamification(refreshedGamification ?? null)
+        if (
+          refreshedEquipment &&
+          refreshedPreferences &&
+          refreshedGoals.length > 0
+        ) {
+          setEquipment(refreshedEquipment)
+          setPreferences(refreshedPreferences)
+          setCycleGoal(refreshedGoals[0] ?? null)
+        } else {
+          const seeded = await ensureSeedData()
+          setEquipment(refreshedEquipment ?? seeded.equipment)
+          setPreferences(refreshedPreferences ?? seeded.preferences)
+          setCycleGoal(refreshedGoals[0] ?? seeded.cycleGoals[0] ?? null)
+        }
       }
+      setSessions(await getSessions())
       setProfiles(refreshedProfiles)
       const target =
         refreshedProfiles.find((p) => p.lift === draft?.lift) ??
@@ -331,15 +497,30 @@ export function SessionScreen() {
         <div>
           <h1 className="app-title">Rutina 5/3/1</h1>
           <p className="app-subtitle">
-            Nivel {xpSummary.level} · {xpSummary.totalXp} XP · Racha{' '}
-            {gamification?.currentStreak ?? 0}
+            Nivel {xpSummary.level} · {xpSummary.rankTitle} · {xpSummary.totalXp}{' '}
+            XP · Racha {gamification?.currentStreak ?? 0}
           </p>
         </div>
-        <div className="quick-summary" aria-label="Resumen actual de sesión">
-          <span>
-            {preview.completedSetsCount}/{preview.totalSetsCount} series
-          </span>
-          <strong>+{preview.xpEarned} XP</strong>
+        <div className="top-bar-right">
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            aria-label={
+              activeTheme === 'vader'
+                ? 'Cambiar a tema Clásico Azul'
+                : 'Cambiar a tema Darth Vader'
+            }
+            onClick={() => void handleToggleTheme()}
+          >
+            <span className="theme-dot" aria-hidden="true" />
+            <span>{activeTheme === 'vader' ? 'Vader' : 'Clásico'}</span>
+          </button>
+          <div className="quick-summary" aria-label="Resumen actual de sesión">
+            <span>
+              {preview.completedSetsCount}/{preview.totalSetsCount} series
+            </span>
+            <strong>+{preview.xpEarned} XP</strong>
+          </div>
         </div>
       </header>
 
@@ -364,7 +545,18 @@ export function SessionScreen() {
           className={`tab-btn ${activeTab === 'progress' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('progress')}
         >
-          Progreso ({gamification?.unlockedBadges.length ?? 0} logros)
+          Progreso ({gamification?.unlockedBadges.length ?? 0})
+        </button>
+        <button
+          id="tab-equipment"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'equipment'}
+          aria-controls="panel-equipment"
+          className={`tab-btn ${activeTab === 'equipment' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('equipment')}
+        >
+          Equipo
         </button>
       </div>
 
@@ -398,12 +590,44 @@ export function SessionScreen() {
           id="panel-progress"
           role="tabpanel"
           aria-labelledby="tab-progress"
+          className="progress-stack"
         >
           <GamificationPanel
             gamification={gamification}
             activeLift={draft.lift}
             liveEstimated1RmKg={preview.estimated1RmKg}
           />
+          {activeProfile && equipment && cycleGoal ? (
+            <CoachPanel
+              activeProfile={activeProfile}
+              sessions={sessions}
+              equipment={equipment}
+              gamification={gamification}
+              cycleGoal={cycleGoal}
+              onSaveCycleGoal={handleSaveCycleGoal}
+            />
+          ) : null}
+          <HistoryPanel sessions={sessions} initialLiftFilter={draft.lift} />
+        </div>
+      ) : activeTab === 'equipment' ? (
+        <div
+          id="panel-equipment"
+          role="tabpanel"
+          aria-labelledby="tab-equipment"
+        >
+          {equipment ? (
+            <EquipmentPanel
+              equipment={equipment}
+              profiles={profiles}
+              activeLift={draft.lift}
+              onSaveEquipment={handleSaveEquipment}
+              onApplyRecalibration={handleApplyRecalibration}
+            />
+          ) : (
+            <section className="panel">
+              <p className="loading-text">Cargando configuración de equipo...</p>
+            </section>
+          )}
         </div>
       ) : (
         <div
@@ -534,16 +758,40 @@ export function SessionScreen() {
         ) : null}
       </section>
 
+      <SessionTimerBar
+        timerState={timerState}
+        soundEnabled={preferences?.soundEnabled ?? true}
+        vibrationEnabled={preferences?.vibrationEnabled ?? true}
+        onToggleRun={() =>
+          setTimerState((prev) =>
+            prev.isRunning
+              ? pauseTimer(prev, Date.now())
+              : startOrResumeTimer(prev, Date.now()),
+          )
+        }
+        onReset={() =>
+          setTimerState(resetTimer(preferences?.defaultRestSec ?? 90))
+        }
+        onStartRest={(durationSec) =>
+          setTimerState((prev) =>
+            startRestCountdown(prev, durationSec, Date.now()),
+          )
+        }
+        onCancelRest={() => setTimerState((prev) => cancelRestCountdown(prev))}
+      />
+
       <SetChecklist
         title="Calentamiento"
         subtitle="40% · 50% · 60% del TM"
         category="warmup"
         sets={draft.warmupSets}
-        onToggleSet={(category, setId) =>
+        equipment={equipment}
+        onToggleSet={(category, setId) => {
+          touchTimerBlock('warmup')
           setDraft((prev) =>
             prev ? toggleDraftSet(prev, category, setId) : prev,
           )
-        }
+        }}
       />
 
       <SetChecklist
@@ -556,14 +804,17 @@ export function SessionScreen() {
         category="main"
         sets={draft.mainSets}
         amrapReps={draft.topSetReps}
-        onToggleSet={(category, setId) =>
+        equipment={equipment}
+        onToggleSet={(category, setId) => {
+          touchTimerBlock('main')
           setDraft((prev) =>
             prev ? toggleDraftSet(prev, category, setId) : prev,
           )
-        }
-        onChangeAmrapReps={(reps) =>
+        }}
+        onChangeAmrapReps={(reps) => {
+          touchTimerBlock('main')
           setDraft((prev) => (prev ? updateDraftAmrapReps(prev, reps) : prev))
-        }
+        }}
       />
 
       {tmAlert.shouldSuggest ? (
@@ -598,27 +849,31 @@ export function SessionScreen() {
         subtitle="5×5 con el peso de la primera serie principal"
         category="fsl"
         sets={draft.fslSets}
-        onToggleSet={(category, setId) =>
+        equipment={equipment}
+        onToggleSet={(category, setId) => {
+          touchTimerBlock('fsl')
           setDraft((prev) =>
             prev ? toggleDraftSet(prev, category, setId) : prev,
           )
-        }
+        }}
       />
 
       <AssistanceChecklist
         exercises={draft.assistance}
-        onToggleSet={(exerciseId, setNumber) =>
+        onToggleSet={(exerciseId, setNumber) => {
+          touchTimerBlock('assistance')
           setDraft((prev) =>
             prev ? toggleAssistanceSet(prev, exerciseId, setNumber) : prev,
           )
-        }
-        onChangeSetValue={(exerciseId, setNumber, value) =>
+        }}
+        onChangeSetValue={(exerciseId, setNumber, value) => {
+          touchTimerBlock('assistance')
           setDraft((prev) =>
             prev
               ? updateAssistanceSetValue(prev, exerciseId, setNumber, value)
               : prev,
           )
-        }
+        }}
       />
 
       <section className="panel" aria-label="Vuelta a la calma y notas">
@@ -626,11 +881,12 @@ export function SessionScreen() {
           type="button"
           className={`cooldown-btn ${draft.cooldownDone ? 'is-completed' : ''}`}
           aria-pressed={draft.cooldownDone}
-          onClick={() =>
+          onClick={() => {
+            touchTimerBlock('cooldown')
             setDraft((prev) =>
               prev ? { ...prev, cooldownDone: !prev.cooldownDone } : prev,
             )
-          }
+          }}
         >
           <span className="check-circle" aria-hidden="true">
             {draft.cooldownDone ? '✓' : '○'}
