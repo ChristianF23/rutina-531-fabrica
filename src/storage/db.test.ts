@@ -98,15 +98,17 @@ describe('seed-routine and idempotent ensureSeedData', () => {
     const benchProfile = await repo.getProfile('Press banca')
     expect(deadliftProfile).toMatchObject({
       lift: 'Deadlift',
-      tm_kg: 18,
+      rm_kg: 32,
+      tm_kg: 29,
       currentCycle: 1,
-      currentWeek: 3,
+      currentWeek: 1,
     })
     expect(benchProfile).toMatchObject({
       lift: 'Press banca',
-      tm_kg: 18,
+      rm_kg: 36.5,
+      tm_kg: 33,
       currentCycle: 1,
-      currentWeek: 3,
+      currentWeek: 1,
     })
 
     expect(firstSeed.gamification).toMatchObject({
