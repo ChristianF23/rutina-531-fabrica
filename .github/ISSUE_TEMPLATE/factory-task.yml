@@ -1,0 +1,45 @@
+name: "Factory Task (5/3/1)"
+description: "Crear una tarea estructurada para la fábrica de software v2"
+title: "[T?] "
+labels: ["factory:ready"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: "ID de tarea"
+      description: "Ejemplo: T2, T3, T4 o mejora específica"
+      placeholder: "T2"
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: "Objetivo"
+      description: "Qué resuelve esta tarea para el usuario en 2–3 líneas."
+    validations:
+      required: true
+  - type: textarea
+    id: scope_in
+    attributes:
+      label: "Alcance incluido"
+      description: "Lista concreta de entregables."
+    validations:
+      required: true
+  - type: textarea
+    id: scope_out
+    attributes:
+      label: "Fuera de alcance"
+      description: "Qué NO debe tocarse en esta tarea."
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Criterios de aceptación"
+      description: "Condiciones verificables para cerrar el PR."
+      value: |
+        - [ ] Cumple separación `src/domain/` / `src/storage/` / `src/ui/`
+        - [ ] Pruebas unitarias en Vitest
+        - [ ] `npm run gate` en verde
+    validations:
+      required: true
