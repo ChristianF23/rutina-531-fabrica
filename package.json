@@ -10,6 +10,7 @@
     "gate": "powershell -ExecutionPolicy Bypass -File ./scripts/factory-gate.ps1",
     "factory:worktree": "powershell -ExecutionPolicy Bypass -File ./scripts/factory-worktree.ps1",
     "factory:gh": "powershell -ExecutionPolicy Bypass -File ./scripts/factory-gh.ps1",
+    "factory:board": "powershell -ExecutionPolicy Bypass -File ./scripts/factory-board.ps1",
     "preview": "vite preview"
   },
   "dependencies": {

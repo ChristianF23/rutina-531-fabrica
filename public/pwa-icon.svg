@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Rutina 5/3/1">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172549" />
+      <stop offset="100%" stop-color="#0b1020" />
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <rect x="64" y="138" width="38" height="108" rx="12" fill="#38bdf8" />
+  <rect x="112" y="156" width="24" height="72" rx="8" fill="#7dd3fc" />
+  <rect x="376" y="156" width="24" height="72" rx="8" fill="#7dd3fc" />
+  <rect x="410" y="138" width="38" height="108" rx="12" fill="#22c55e" />
+  <rect x="136" y="182" width="240" height="20" rx="10" fill="url(#barGrad)" />
+  <text x="256" y="368" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="112" font-weight="800" fill="#edf2fb" letter-spacing="-2">5/3/1</text>
+</svg>

@@ -6,6 +6,7 @@ param(
     [string]$Name = "",
     [string]$BaseBranch = "main",
     [int]$Issue = 0,
+    [string]$Task = "",
     [switch]$DeleteBranch
 )
 
@@ -76,6 +77,16 @@ switch ($Action) {
         Write-Host "  Rama: $branchName"
         Write-Host "  Ruta: $targetPath"
         Write-Host "  Siguiente paso: cd `"$targetPath`"; npm ci" -ForegroundColor Yellow
+
+        $resolvedTask = $Task
+        if ([string]::IsNullOrWhiteSpace($resolvedTask) -and $Name -match '(?i)\b(t\d+)\b') {
+            $resolvedTask = $Matches[1].ToUpperInvariant()
+        }
+        if (-not [string]::IsNullOrWhiteSpace($resolvedTask) -and (Test-Path "scripts\factory-board.ps1")) {
+            $boardArgs = @("-ExecutionPolicy", "Bypass", "-File", "./scripts/factory-board.ps1", "-Action", "move", "-Task", $resolvedTask, "-Phase", "build", "-Branch", $branchName, "-Note", "Worktree creado en $targetPath")
+            if ($Issue -gt 0) { $boardArgs += @("-Issue", "$Issue") }
+            & powershell @boardArgs | Out-Null
+        }
         exit 0
     }
 

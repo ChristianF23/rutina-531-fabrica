@@ -1,8 +1,29 @@
 param(
-    [switch]$Full
+    [switch]$Full,
+    [string]$Task = ""
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Resolve-TaskId {
+    param([string]$ExplicitTask)
+    if (-not [string]::IsNullOrWhiteSpace($ExplicitTask)) {
+        return $ExplicitTask.ToUpperInvariant()
+    }
+    $branch = git branch --show-current 2>$null
+    if ($LASTEXITCODE -eq 0 -and $branch -match '(?i)\b(t\d+)\b') {
+        return $Matches[1].ToUpperInvariant()
+    }
+    return ""
+}
+
+function Notify-FactoryBoard {
+    param([string]$Status)
+    $resolvedTask = Resolve-TaskId -ExplicitTask $Task
+    if (-not [string]::IsNullOrWhiteSpace($resolvedTask) -and (Test-Path "scripts\factory-board.ps1")) {
+        powershell -ExecutionPolicy Bypass -File ./scripts/factory-board.ps1 -Action gate -Task $resolvedTask -GateStatus $Status -EstimateFromGit | Out-Null
+    }
+}
 
 function Invoke-GateStep {
     param(
@@ -15,6 +36,7 @@ function Invoke-GateStep {
     & $Action
     if ($LASTEXITCODE -ne 0) {
         Write-Host "FAIL: $Label (exit code $LASTEXITCODE)" -ForegroundColor Red
+        Notify-FactoryBoard -Status "failed"
         exit $LASTEXITCODE
     }
     Write-Host "OK: $Label" -ForegroundColor Green
@@ -73,4 +95,5 @@ if ($Full) {
 
 Write-Host ""
 Write-Host "=== ALL FACTORY GATES PASSED ===" -ForegroundColor Green
+Notify-FactoryBoard -Status "passed"
 exit 0

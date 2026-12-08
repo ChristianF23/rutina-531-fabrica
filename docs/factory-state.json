@@ -1,0 +1,249 @@
+{
+    "project":  "rutina-531-fabrica",
+    "updatedAt":  "2026-12-08T19:01:49.967Z",
+    "pricing":  {
+                    "default":  {
+                                    "inputPer1M":  1.25,
+                                    "outputPer1M":  10.0
+                                },
+                    "gemini-pro":  {
+                                       "inputPer1M":  1.25,
+                                       "outputPer1M":  10.0
+                                   },
+                    "gemini-flash":  {
+                                         "inputPer1M":  0.15,
+                                         "outputPer1M":  0.6
+                                     },
+                    "claude-sonnet":  {
+                                          "inputPer1M":  3.0,
+                                          "outputPer1M":  15.0
+                                      }
+                },
+    "tasks":  [
+                  {
+                      "id":  "T0",
+                      "title":  "Base de Dominio, Reglas de Fabrica y Pruebas",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T09:40:00.000Z",
+                      "specPath":  "AGENTS.md",
+                      "branch":  "main",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  18000,
+                                    "outputTokens":  4200,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.0645,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T09:40:00.000Z",
+                                          "note":  "src/domain/types.ts, rules.ts y 19 tests en verde."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T1",
+                      "title":  "Persistencia Local y Respaldos (src/storage)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T10:26:00.000Z",
+                      "specPath":  "docs/factory-plan.md",
+                      "branch":  "main",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  32000,
+                                    "outputTokens":  7800,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.118,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T09:56:00.000Z",
+                                          "note":  "Dexie, seed Rutina_531 y 6 tests en db.test.ts."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T10:26:00.000Z",
+                                          "note":  "Gate determinista en verde (25 tests + oxlint)."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T2",
+                      "title":  "Flujo de Sesion Movil (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T18:49:25.927Z",
+                      "specPath":  "docs/specs/T2-session-ui.md",
+                      "branch":  "factory/t2-session-ui",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  19944,
+                                    "outputTokens":  6348,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.0884,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T10:18:00.000Z",
+                                          "note":  "Spec creada en docs/specs/T2-session-ui.md."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T18:45:08.545Z",
+                                          "note":  "Iniciando implementacion de flujo de sesion movil (src/ui)."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:47:11.949Z",
+                                          "note":  "Implementacion terminada; ejecutando Gate determinista."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T18:47:40.169Z",
+                                          "note":  "Gate completo en verde (30 tests, oxlint, build); en Review paralelo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:49:25.927Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T18:49:43.393Z",
+                                          "note":  "Review resuelto, Gate completo en verde (31 tests, oxlint, build) y T2 marcada [x]."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T3",
+                      "title":  "Gamificacion y Progreso (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T18:55:46.748Z",
+                      "specPath":  "docs/specs/T3-gamification-ui.md",
+                      "branch":  "factory/t2-session-ui",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  37956,
+                                    "outputTokens":  12652,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.174,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T10:18:00.000Z",
+                                          "note":  "En cola en docs/factory-plan.md."
+                                      },
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T18:52:32.478Z",
+                                          "note":  "Spec T3 creada en docs/specs/T3-gamification-ui.md."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T18:52:57.373Z",
+                                          "note":  "Implementando gamification-view.ts, GamificationPanel.tsx e integracion en SessionScreen."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:53:49.003Z",
+                                          "note":  "Implementacion T3 terminada; ejecutando Gate completo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:54:00.986Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T18:54:14.400Z",
+                                          "note":  "Gate completo en verde (35 tests, oxlint, build); en Review paralelo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:55:46.748Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T18:55:55.393Z",
+                                          "note":  "Review resuelto, Gate completo en verde (35 tests, oxlint, build) y T3 marcada [x]."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T4",
+                      "title":  "PWA Offline y Pulido (vite.config.ts / public)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T19:01:37.146Z",
+                      "specPath":  "docs/specs/T4-pwa-polish.md",
+                      "branch":  "factory/t2-session-ui",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  38589,
+                                    "outputTokens":  12863,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.1769,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T10:18:00.000Z",
+                                          "note":  "En cola en docs/factory-plan.md."
+                                      },
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T18:58:39.121Z",
+                                          "note":  "Spec T4 creada en docs/specs/T4-pwa-polish.md."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T18:59:07.009Z",
+                                          "note":  "Configurando VitePWA, iconos public/ e indicador offline."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:59:23.567Z",
+                                          "note":  "PWA configurada; ejecutando Gate completo y build."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:59:39.868Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T18:59:55.216Z",
+                                          "note":  "Gate completo + build PWA (sw.js + manifest.webmanifest) en verde; en Review paralelo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T19:01:37.146Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T19:01:49.937Z",
+                                          "note":  "Review aprobado por ambos revisores, Gate completo + PWA offline en verde y T4 marcada [x]."
+                                      }
+                                  ]
+                  }
+              ]
+}

@@ -6,6 +6,7 @@ param(
     [string]$Label = "factory:ready",
     [string]$Title = "",
     [int]$Issue = 0,
+    [string]$Task = "",
     [string]$SpecPath = "",
     [string]$BaseBranch = "main",
     [switch]$Draft,
@@ -115,13 +116,29 @@ switch ($Action) {
         }
 
         Write-Host "==> Creando Pull Request en GitHub..." -ForegroundColor Cyan
-        & gh @prArgs
+        $prOutput = & gh @prArgs
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
+        }
+        if ($prOutput) {
+            Write-Host $prOutput
         }
 
         if ($Issue -gt 0) {
             gh issue edit $Issue --remove-label "factory:in-progress" --add-label "factory:review" 2>$null | Out-Null
+        }
+
+        $resolvedTask = $Task
+        if ([string]::IsNullOrWhiteSpace($resolvedTask) -and $Title -match '(?i)\b(t\d+)\b') {
+            $resolvedTask = $Matches[1].ToUpperInvariant()
+        } elseif ([string]::IsNullOrWhiteSpace($resolvedTask) -and $currentBranch -match '(?i)\b(t\d+)\b') {
+            $resolvedTask = $Matches[1].ToUpperInvariant()
+        }
+        if (-not [string]::IsNullOrWhiteSpace($resolvedTask) -and (Test-Path "scripts\factory-board.ps1")) {
+            $prUrl = ($prOutput | Select-Object -Last 1)
+            $boardArgs = @("-ExecutionPolicy", "Bypass", "-File", "./scripts/factory-board.ps1", "-Action", "move", "-Task", $resolvedTask, "-Phase", "review", "-Branch", $currentBranch, "-Note", "Pull Request abierto.")
+            if ($prUrl -match '^https://') { $boardArgs += @("-PrUrl", "$prUrl") }
+            & powershell @boardArgs | Out-Null
         }
 
         Write-Host "OK: Pull Request creado." -ForegroundColor Green

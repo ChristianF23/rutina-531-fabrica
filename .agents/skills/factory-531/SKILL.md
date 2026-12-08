@@ -51,7 +51,10 @@ Una vez que el Gate esté en verde, lanza hasta 2 subagentes `research` en paral
 Si algún reviewer reporta hallazgos bloqueantes, aplica los ajustes, re-ejecuta `npm run gate` y confirma que vuelve a pasar en verde.
 
 ### 5. PR y Close (Cierre y Trazabilidad)
-- Marca únicamente la tarea completada (`[x]`) en `docs/factory-plan.md`.
+- Marca únicamente la tarea completada (`[x]`) en `docs/factory-plan.md` y actualiza el tablero Kanban:
+  ```powershell
+  npm run factory:board -- -Action move -Task T2 -Phase done -Note "Completada y validada"
+  ```
 - Si se trabaja con GitHub, abre el Pull Request (ejecuta `npm run gate`, hace `git push` y enlaza `Closes #<issue>`):
   ```powershell
   npm run factory:gh -- -Action pr -Title "feat(ui): T2 flujo de sesion movil" -Issue 1 -SpecPath "docs/specs/T2-session-ui.md"

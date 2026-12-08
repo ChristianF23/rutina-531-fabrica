@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory Control Board — rutina-531-fabrica</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2f;
+      --card: #18233f;
+      --card-hover: #1e2c4e;
+      --border: #263459;
+      --text: #e6edf8;
+      --muted: #93a4c7;
+      --accent: #60a5fa;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #162244 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 18px 22px;
+      background: rgba(18, 26, 47, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.01em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .kpi-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 135px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .kpi-value.cost { color: var(--green); }
+    .kpi-value.tokens { color: var(--accent); }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(240px, 1fr));
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    .column {
+      background: rgba(18, 26, 47, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 420px;
+    }
+
+    .column-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .column-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .count-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .card:hover {
+      background: var(--card-hover);
+      transform: translateY(-1px);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .task-id {
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: var(--accent);
+      background: rgba(96, 165, 250, 0.14);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .gate-passed { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .gate-failed { background: rgba(248, 113, 113, 0.18); color: var(--red); }
+    .gate-pending { background: rgba(147, 164, 199, 0.15); color: var(--muted); }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: rgba(11, 16, 32, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chip a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .usage-box {
+      background: rgba(11, 16, 32, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 8px;
+      font-size: 0.76rem;
+    }
+
+    .usage-tokens { color: var(--text); font-weight: 600; }
+    .usage-sub { color: var(--muted); font-size: 0.7rem; }
+    .usage-cost {
+      color: var(--green);
+      font-weight: 800;
+      font-size: 0.88rem;
+      text-align: right;
+    }
+
+    .source-tag {
+      font-size: 0.66rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    details {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    details summary {
+      cursor: pointer;
+      user-select: none;
+      color: var(--accent);
+    }
+
+    .history-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+    }
+
+    .history-list li {
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 24px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    footer {
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: rgba(18, 26, 47, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    code {
+      background: rgba(11, 16, 32, 0.7);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1 id="project-title">Factory Control Board</h1>
+      <p id="updated-at">Actualizado: —</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Progreso</div>
+        <div class="kpi-value" id="kpi-progress">0 / 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Tokens Totales</div>
+        <div class="kpi-value tokens" id="kpi-tokens">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Costo Aprox.</div>
+        <div class="kpi-value cost" id="kpi-cost">$0.0000</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Gate en Verde</div>
+        <div class="kpi-value" id="kpi-gates">0</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="board" id="board"></main>
+
+  <footer>
+    <div>
+      Actualizar tablero: <code>npm run factory:board -- -Action render -Open</code> &nbsp;|&nbsp;
+      Mover tarea: <code>npm run factory:board -- -Action move -Task T2 -Phase build</code> &nbsp;|&nbsp;
+      Registrar tokens: <code>npm run factory:board -- -Action log-usage -Task T2 -InputTokens 12000 -OutputTokens 3000</code>
+    </div>
+    <div id="pricing-summary"></div>
+  </footer>
+
+  <script>
+    const FACTORY_STATE = {
+    "project":  "rutina-531-fabrica",
+    "updatedAt":  "2026-12-08T19:01:49.967Z",
+    "pricing":  {
+                    "default":  {
+                                    "inputPer1M":  1.25,
+                                    "outputPer1M":  10.0
+                                },
+                    "gemini-pro":  {
+                                       "inputPer1M":  1.25,
+                                       "outputPer1M":  10.0
+                                   },
+                    "gemini-flash":  {
+                                         "inputPer1M":  0.15,
+                                         "outputPer1M":  0.6
+                                     },
+                    "claude-sonnet":  {
+                                          "inputPer1M":  3.0,
+                                          "outputPer1M":  15.0
+                                      }
+                },
+    "tasks":  [
+                  {
+                      "id":  "T0",
+                      "title":  "Base de Dominio, Reglas de Fabrica y Pruebas",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T09:40:00.000Z",
+                      "specPath":  "AGENTS.md",
+                      "branch":  "main",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  18000,
+                                    "outputTokens":  4200,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.0645,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T09:40:00.000Z",
+                                          "note":  "src/domain/types.ts, rules.ts y 19 tests en verde."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T1",
+                      "title":  "Persistencia Local y Respaldos (src/storage)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T10:26:00.000Z",
+                      "specPath":  "docs/factory-plan.md",
+                      "branch":  "main",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  32000,
+                                    "outputTokens":  7800,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.118,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T09:56:00.000Z",
+                                          "note":  "Dexie, seed Rutina_531 y 6 tests en db.test.ts."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T10:26:00.000Z",
+                                          "note":  "Gate determinista en verde (25 tests + oxlint)."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T2",
+                      "title":  "Flujo de Sesion Movil (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T18:49:25.927Z",
+                      "specPath":  "docs/specs/T2-session-ui.md",
+                      "branch":  "factory/t2-session-ui",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  19944,
+                                    "outputTokens":  6348,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.0884,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T10:18:00.000Z",
+                                          "note":  "Spec creada en docs/specs/T2-session-ui.md."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T18:45:08.545Z",
+                                          "note":  "Iniciando implementacion de flujo de sesion movil (src/ui)."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:47:11.949Z",
+                                          "note":  "Implementacion terminada; ejecutando Gate determinista."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T18:47:40.169Z",
+                                          "note":  "Gate completo en verde (30 tests, oxlint, build); en Review paralelo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:49:25.927Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T18:49:43.393Z",
+                                          "note":  "Review resuelto, Gate completo en verde (31 tests, oxlint, build) y T2 marcada [x]."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T3",
+                      "title":  "Gamificacion y Progreso (src/ui)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T18:55:46.748Z",
+                      "specPath":  "docs/specs/T3-gamification-ui.md",
+                      "branch":  "factory/t2-session-ui",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  37956,
+                                    "outputTokens":  12652,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.174,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T10:18:00.000Z",
+                                          "note":  "En cola en docs/factory-plan.md."
+                                      },
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T18:52:32.478Z",
+                                          "note":  "Spec T3 creada en docs/specs/T3-gamification-ui.md."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T18:52:57.373Z",
+                                          "note":  "Implementando gamification-view.ts, GamificationPanel.tsx e integracion en SessionScreen."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:53:49.003Z",
+                                          "note":  "Implementacion T3 terminada; ejecutando Gate completo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:54:00.986Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T18:54:14.400Z",
+                                          "note":  "Gate completo en verde (35 tests, oxlint, build); en Review paralelo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:55:46.748Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T18:55:55.393Z",
+                                          "note":  "Review resuelto, Gate completo en verde (35 tests, oxlint, build) y T3 marcada [x]."
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "T4",
+                      "title":  "PWA Offline y Pulido (vite.config.ts / public)",
+                      "phase":  "done",
+                      "gateStatus":  "passed",
+                      "lastGateAt":  "2026-12-08T19:01:37.146Z",
+                      "specPath":  "docs/specs/T4-pwa-polish.md",
+                      "branch":  "factory/t2-session-ui",
+                      "issueNumber":  null,
+                      "prUrl":  null,
+                      "usage":  {
+                                    "inputTokens":  38589,
+                                    "outputTokens":  12863,
+                                    "model":  "gemini-pro",
+                                    "estimatedCostUsd":  0.1769,
+                                    "source":  "estimated"
+                                },
+                      "history":  [
+                                      {
+                                          "phase":  "intake",
+                                          "at":  "2026-12-08T10:18:00.000Z",
+                                          "note":  "En cola en docs/factory-plan.md."
+                                      },
+                                      {
+                                          "phase":  "spec",
+                                          "at":  "2026-12-08T18:58:39.121Z",
+                                          "note":  "Spec T4 creada en docs/specs/T4-pwa-polish.md."
+                                      },
+                                      {
+                                          "phase":  "build",
+                                          "at":  "2026-12-08T18:59:07.009Z",
+                                          "note":  "Configurando VitePWA, iconos public/ e indicador offline."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:59:23.567Z",
+                                          "note":  "PWA configurada; ejecutando Gate completo y build."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T18:59:39.868Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "review",
+                                          "at":  "2026-12-08T18:59:55.216Z",
+                                          "note":  "Gate completo + build PWA (sw.js + manifest.webmanifest) en verde; en Review paralelo."
+                                      },
+                                      {
+                                          "phase":  "gate",
+                                          "at":  "2026-12-08T19:01:37.146Z",
+                                          "note":  "Gate determinista: passed."
+                                      },
+                                      {
+                                          "phase":  "done",
+                                          "at":  "2026-12-08T19:01:49.937Z",
+                                          "note":  "Review aprobado por ambos revisores, Gate completo + PWA offline en verde y T4 marcada [x]."
+                                      }
+                                  ]
+                  }
+              ]
+};
+
+    const PHASES = [
+      { key: "intake", label: "Intake", color: "#93a4c7" },
+      { key: "spec", label: "Spec", color: "#a78bfa" },
+      { key: "build", label: "Build", color: "#60a5fa" },
+      { key: "gate", label: "Gate", color: "#fbbf24" },
+      { key: "review", label: "Review", color: "#38bdf8" },
+      { key: "done", label: "Done", color: "#34d399" }
+    ];
+
+    function fmtNum(n) {
+      return new Intl.NumberFormat("es-CO").format(Math.round(n || 0));
+    }
+
+    function fmtUsd(n) {
+      return "$" + Number(n || 0).toFixed(4);
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString("es-CO", {
+        dateStyle: "short",
+        timeStyle: "short"
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      const tasks = Array.isArray(FACTORY_STATE.tasks) ? FACTORY_STATE.tasks : [];
+
+      document.getElementById("project-title").textContent =
+        "Factory Control Board — " + (FACTORY_STATE.project || "rutina-531-fabrica");
+      document.getElementById("updated-at").textContent =
+        "Actualizado: " + fmtDate(FACTORY_STATE.updatedAt);
+
+      const doneCount = tasks.filter((t) => t.phase === "done").length;
+      const gatesPassed = tasks.filter((t) => t.gateStatus === "passed").length;
+      const totalTokens = tasks.reduce(
+        (acc, t) => acc + ((t.usage?.inputTokens || 0) + (t.usage?.outputTokens || 0)),
+        0
+      );
+      const totalCost = tasks.reduce(
+        (acc, t) => acc + Number(t.usage?.estimatedCostUsd || 0),
+        0
+      );
+
+      document.getElementById("kpi-progress").textContent = `${doneCount} / ${tasks.length}`;
+      document.getElementById("kpi-tokens").textContent = fmtNum(totalTokens);
+      document.getElementById("kpi-cost").textContent = fmtUsd(totalCost);
+      document.getElementById("kpi-gates").textContent = `${gatesPassed} / ${tasks.length}`;
+
+      const pricing = FACTORY_STATE.pricing || {};
+      const pricingText = Object.entries(pricing)
+        .filter(([k]) => k !== "default")
+        .map(([k, v]) => `${k}: $${v.inputPer1M}/1M in, $${v.outputPer1M}/1M out`)
+        .join(" · ");
+      document.getElementById("pricing-summary").textContent = pricingText;
+
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+
+      for (const phase of PHASES) {
+        const colTasks = tasks.filter((t) => t.phase === phase.key);
+        const col = document.createElement("section");
+        col.className = "column";
+
+        col.innerHTML = `
+          <div class="column-header">
+            <span class="column-title">
+              <span class="dot" style="background:${phase.color}"></span>
+              ${phase.label}
+            </span>
+            <span class="count-pill">${colTasks.length}</span>
+          </div>
+        `;
+
+        if (colTasks.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "Sin tareas en esta fase";
+          col.appendChild(empty);
+        } else {
+          for (const task of colTasks) {
+            const card = document.createElement("article");
+            card.className = "card";
+
+            const gateClass =
+              task.gateStatus === "passed"
+                ? "gate-passed"
+                : task.gateStatus === "failed"
+                  ? "gate-failed"
+                  : "gate-pending";
+            const gateLabel =
+              task.gateStatus === "passed"
+                ? "Gate OK"
+                : task.gateStatus === "failed"
+                  ? "Gate FAIL"
+                  : "Sin gate";
+
+            const inTok = task.usage?.inputTokens || 0;
+            const outTok = task.usage?.outputTokens || 0;
+            const sumTok = inTok + outTok;
+            const model = task.usage?.model || "default";
+            const source = task.usage?.source === "exact" ? "exacto" : "estimado";
+            const cost = fmtUsd(task.usage?.estimatedCostUsd || 0);
+
+            const chips = [];
+            if (task.branch) chips.push(`<span class="chip">branch: ${escapeHtml(task.branch)}</span>`);
+            if (task.specPath) chips.push(`<span class="chip">spec: ${escapeHtml(task.specPath)}</span>`);
+            if (task.issueNumber) chips.push(`<span class="chip">issue #${escapeHtml(task.issueNumber)}</span>`);
+            if (task.prUrl) chips.push(`<span class="chip"><a href="${escapeHtml(task.prUrl)}" target="_blank" rel="noreferrer">Ver PR</a></span>`);
+
+            const historyItems = (task.history || [])
+              .slice()
+              .reverse()
+              .map(
+                (h) =>
+                  `<li><strong>${escapeHtml(h.phase)}</strong> (${escapeHtml(fmtDate(h.at))}): ${escapeHtml(h.note || "")}</li>`
+              )
+              .join("");
+
+            card.innerHTML = `
+              <div class="card-top">
+                <span class="task-id">${escapeHtml(task.id)}</span>
+                <span class="badge ${gateClass}">${gateLabel}</span>
+              </div>
+              <div class="card-title">${escapeHtml(task.title)}</div>
+              ${chips.length ? `<div class="meta-row">${chips.join("")}</div>` : ""}
+              <div class="usage-box">
+                <div>
+                  <div class="usage-tokens">${fmtNum(sumTok)} tokens</div>
+                  <div class="usage-sub">in: ${fmtNum(inTok)} · out: ${fmtNum(outTok)} · ${escapeHtml(model)}</div>
+                </div>
+                <div>
+                  <div class="usage-cost">${cost}</div>
+                  <div class="source-tag">${source}</div>
+                </div>
+              </div>
+              ${
+                historyItems
+                  ? `<details><summary>Historial (${task.history.length})</summary><ul class="history-list">${historyItems}</ul></details>`
+                  : ""
+              }
+            `;
+
+            col.appendChild(card);
+          }
+        }
+
+        board.appendChild(col);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
