@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,13 +30,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify types and unit tests
-        run: |
-          npx tsc --noEmit
-          npx tsc -p tsconfig.app.json --noEmit
-          npx vitest run
+      - name: Run deterministic factory gate
+        shell: pwsh
+        run: ./scripts/factory-gate.ps1
 
       - name: Build PWA for GitHub Pages
+        shell: pwsh
         env:
           VITE_BASE_PATH: /rutina-531-fabrica/
         run: npm run build
